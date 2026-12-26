@@ -105,3 +105,37 @@ public struct MainQueueDispatcher: ActionDispatching {
 private struct DispatchBox<Closure>: @unchecked Sendable {
     let closure: Closure
 }
+
+/// Run once before the first scene. Scan drafts are process-local and cannot
+/// be resumed across launches. AppEnvironment creation itself never purges files.
+enum ExpiredScanCleanup {
+    static let atProcessStart: [String] = sweep(in: FileManager.default.temporaryDirectory)
+
+    static func sweep(in temporary: URL, files: FileManager = .default) -> [String] {
+        var errors: [String] = []
+        func directory(_ url: URL) throws -> Bool {
+            let info = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
+            return info.isDirectory == true && info.isSymbolicLink == false
+        }
+        for name in ["CamCardScan", "CamCardRectify"] {
+            let root = temporary.appendingPathComponent(name, isDirectory: true)
+            do {
+                guard try directory(root) else { continue }
+                for item in try files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) {
+                    guard let id = UUID(uuidString: item.lastPathComponent),
+                          id.uuidString == item.lastPathComponent else { continue }
+                    do {
+                        if try directory(item) { try files.removeItem(at: item) }
+                    } catch {
+                        errors.append(name + " session " + String((error as NSError).code))
+                    }
+                }
+            } catch CocoaError.fileReadNoSuchFile {
+                continue
+            } catch {
+                errors.append(name + " root " + String((error as NSError).code))
+            }
+        }
+        return errors
+    }
+}

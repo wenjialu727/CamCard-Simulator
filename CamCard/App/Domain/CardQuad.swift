@@ -220,3 +220,32 @@ public struct CardQuad: Equatable {
             && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
     }
 }
+
+// Only inspect a single inset band on otherwise edge-to-edge, axis-aligned scans.
+// Preserve perspective crops and leave manual adjustments untouched.
+extension CardQuad {
+    var omittedBand: CGRect? {
+        guard (try? validate(tolerance: 0)) != nil, area >= 0.58 else { return nil }
+        let sides = [(topLeft.y, topRight.y), (1 - topRight.x, 1 - bottomRight.x),
+                     (1 - bottomRight.y, 1 - bottomLeft.y), (bottomLeft.x, topLeft.x)]
+        guard sides.allSatisfy({ abs($0.0 - $0.1) <= 0.035 }),
+              sides.filter({ max($0.0, $0.1) <= 0.04 }).count == 3,
+              let side = sides.firstIndex(where: { min($0.0, $0.1) >= 0.055 }) else { return nil }
+        let depth = min(sides[side].0, sides[side].1)
+        switch side {
+        case 0: return CGRect(x: 0, y: 0, width: 1, height: depth)
+        case 1: return CGRect(x: 1 - depth, y: 0, width: depth, height: 1)
+        case 2: return CGRect(x: 0, y: 1 - depth, width: 1, height: depth)
+        default: return CGRect(x: 0, y: 0, width: depth, height: 1)
+        }
+    }
+
+    func preservingText(in boxes: [CGRect]) -> CardQuad {
+        guard let band = omittedBand else { return self }
+        let cut = boxes.contains { box in
+            !box.isEmpty && box.width * box.height >= 0.00045
+                && band.contains(CGPoint(x: box.midX, y: box.midY))
+        }
+        return cut ? .fullFrame : self
+    }
+}

@@ -253,7 +253,7 @@ public struct NormalizedTextLine: Codable, Equatable {
 public struct ContactExtraction: Codable, Equatable {
 
     /// 规则版本冻结在结果里，便于报告绑定口径。
-    public static let currentRuleVersion = "b23-rules-3"
+    public static let currentRuleVersion = "b26-rules-1"
 
     public let sessionID: UUID
     public let ruleVersion: String

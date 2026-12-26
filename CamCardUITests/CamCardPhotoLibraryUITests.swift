@@ -106,7 +106,8 @@ final class CamCardJourneyUITests: CamCardUITestCase {
         if keepEntireImage {
             tapWhenReady("rectify.fullFrameButton")
         } else {
-            confirmDetectedOrFallback()
+            XCTAssertTrue(waitFor("rectify.detectedQuad", timeout: 45))
+            tapWhenReady("rectify.confirmButton")
         }
         XCTAssertTrue(waitFor("rectify.startOCRButton", timeout: 90))
         attachScreenshot("flow-04-rectified")
@@ -118,6 +119,10 @@ final class CamCardJourneyUITests: CamCardUITestCase {
         attachScreenshot("flow-06-structured")
         tapVisibleNext("extraction.proceedButton")
         XCTAssertTrue(waitFor("verification.saveButton", timeout: 60))
+        // Check production recognition BEFORE any correction.
+        let originalName = element("verification.field.name.value")
+        XCTAssertTrue(originalName.waitForExistence(timeout: 12))
+        XCTAssertEqual(originalName.value as? String, "沈青禾")
         let corrected = "沈青禾（已核对）"
         replaceText(corrected, in: "verification.field.name.value")
         attachScreenshot("flow-07-edit")
@@ -204,12 +209,14 @@ final class CamCardContinuityUITests: CamCardUITestCase {
         XCTAssertTrue(waitFor("library.emptyScanButton"))
         scanFromPicker()
         attachScreenshot("t11-original")
-        replaceText("未保存的更正", in: "verification.field.name.value")
-        scrollTo("verification.flag.mobile.0")
-        let flag = element("verification.flag.mobile.0")
+        let original = element("verification.field.name.value")
+        XCTAssertTrue(original.waitForExistence(timeout: 12))
+        XCTAssertEqual(original.value as? String, "沈青禾")
+        let flag = element("verification.flag.name.0")
         XCTAssertTrue(flag.waitForExistence(timeout: 12))
-        XCTAssertTrue(flag.label.contains("13712345678") && flag.label.contains("待核对"), flag.label)
-        attachScreenshot("t11-mobile-review")
+        XCTAssertTrue(flag.label.contains("待核对"), flag.label)
+        attachScreenshot("t11-name-review")
+        replaceText("未保存的更正", in: "verification.field.name.value")
         for prefix in ["verification", "extraction"] {
             scrollTo("\(prefix).abandonButton")
             tapWhenReady("\(prefix).abandonButton")
@@ -230,7 +237,9 @@ final class CamCardContinuityUITests: CamCardUITestCase {
         let name = element("verification.field.name.value")
         XCTAssertTrue(name.waitForExistence(timeout: 12))
         XCTAssertFalse((name.value as? String ?? "").contains("未保存"))
-        replaceText("沈青禾", in: "verification.field.name.value")
+        XCTAssertEqual(name.value as? String, "沈青禾")
+        replaceText("", in: "verification.field.name.value")
+        replaceText("沈青禾（复核）", in: "verification.field.name.value")
         attachScreenshot("t11-corrected")
         tapWhenReady("verification.saveButton")
         XCTAssertTrue(waitFor("library.addButton", timeout: 120))
@@ -238,8 +247,8 @@ final class CamCardContinuityUITests: CamCardUITestCase {
         relaunch(withExtraLaunchArguments: extraLaunchArguments + ["-CamCardUITestSnapshotOnLaunch", "corrected"])
         XCTAssertEqual(app.cells.count, 1)
         openLibraryCard(containing: "沈青禾")
-        assertDetail("detail.trace.name", contains: "原值：—")
-        assertDetail("detail.trace.name", contains: "终值：沈青禾")
+        assertDetail("detail.trace.name", contains: "原值：沈青禾")
+        assertDetail("detail.trace.name", contains: "终值：沈青禾（复核）")
         attachScreenshot("t11-raw-and-final")
     }
 

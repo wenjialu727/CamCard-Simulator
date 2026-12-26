@@ -593,7 +593,10 @@ private final class ExtractionBuilder {
             let numbers = phoneTokenRanges(in: masked, labeled: false)
             for token in numbers {
                 let span = makeSpan(source, start: token.start, end: token.end)!
-                appendNumber(classifyUnlabeledNumber(span.text), span: span, token: TokenRange(start: 0, end: span.workingText.count))
+                let type = classifyUnlabeledNumber(span.text)
+                appendNumber(type, span: span, token: TokenRange(start: 0, end: span.workingText.count))
+                // A number without a label is not proof of its contact type.
+                ambiguities[type, default: []].insert(.unlabeledGuess)
             }
 
             let hasToken = !emails.isEmpty || !websites.isEmpty || !numbers.isEmpty

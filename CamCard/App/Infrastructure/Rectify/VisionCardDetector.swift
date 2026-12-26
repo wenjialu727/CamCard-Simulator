@@ -49,7 +49,27 @@ final class VisionCardDetector: CardDetecting {
             }
 
             let quad = try CardQuad.normalized(from: points)
-            return .success(quad)
+            guard quad.omittedBand != nil else { return .success(quad) }
+            // A dark header can look like the outside of the card. Inspect only a
+            // suspicious result. Never forward this preliminary text to the parser.
+            let probe = VNRecognizeTextRequest()
+            probe.recognitionLevel = .accurate
+            probe.recognitionLanguages = ["zh-Hans", "en-US"]
+            probe.usesLanguageCorrection = false
+            probe.revision = VNRecognizeTextRequestRevision3
+            do {
+                try handler.perform([probe])
+            } catch {
+                // The optional guard must not turn a valid detection into a failure.
+                return .success(quad)
+            }
+            let boxes = (probe.results ?? []).compactMap { observation -> CGRect? in
+                guard let text = observation.topCandidates(1).first,
+                      text.confidence >= 0.45, text.string.count >= 2 else { return nil }
+                let box = observation.boundingBox
+                return CGRect(x: box.minX, y: 1 - box.maxY, width: box.width, height: box.height)
+            }
+            return .success(quad.preservingText(in: boxes))
         } catch {
             return .failure(error)
         }
