@@ -2,6 +2,11 @@ name: iPhone acceptance
 on:
   workflow_dispatch:
     inputs:
+      runner:
+        description: Standard macOS runner
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
       scope:
         description: Validation group
         type: choice
@@ -12,7 +17,7 @@ permissions:
 jobs:
   verify:
     name: ${{ matrix.device }} / ${{ matrix.style }} / ${{ matrix.code }}
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 80
     strategy:
       fail-fast: false
