@@ -6,7 +6,7 @@ import Darwin
 
 let names = ["front", "perspective", "rotate", "dark", "light", "shadow", "occlusion", "desk", "full"]
 let source = try Data(contentsOf: URL(fileURLWithPath: "CamCardUITests/Fixtures/B22ContactCard.png"))
-func digest(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
+func digest(_ d: Data) -> String { CryptoKit.SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
 guard let fixture = CIImage(data: source) else { fatalError("bad fixture") }
 let context = CIContext()
 let detector = VisionCardDetector()
