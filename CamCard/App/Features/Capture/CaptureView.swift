@@ -274,6 +274,7 @@ struct CaptureView: View {
                     .padding(.vertical, 6)
                     .background(.ultraThinMaterial, in: Capsule())
                     .padding(.bottom, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black)
@@ -286,21 +287,20 @@ struct CaptureView: View {
                     Label("相册", systemImage: "photo.on.rectangle")
                 }
                 .accessibilityIdentifier("capture.photoButton")
-
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button {
                     screen.shutter()
                 } label: {
                     Circle()
                         .fill(Color.white)
+                        .padding(6)
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
                         .frame(width: 72, height: 72)
-                        .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 4))
+                        .contentShape(Circle())
                 }
                 .accessibilityLabel("快门")
                 .accessibilityIdentifier("capture.shutterButton")
-
-                Spacer()
 
                 Button {
                     screen.cancel()
@@ -309,9 +309,13 @@ struct CaptureView: View {
                     Text("取消")
                 }
                 .accessibilityIdentifier("capture.previewCancelButton")
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
+            .tint(.white)
+            .foregroundStyle(.white)
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
+            .background(Color.black.ignoresSafeArea(edges: .bottom))
         }
     }
 
