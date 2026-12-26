@@ -1,0 +1,58 @@
+name: Device Release for cloud re-signing
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build iPhoneOS release from unmodified sources
+        run: |
+          set -euo pipefail
+          . scripts/toolchain.env
+          export DEVELOPER_DIR="$XCODE_APP/Contents/Developer"
+          xcodebuild -version | tee /tmp/toolchain.txt
+          grep -Fx "Xcode $XCODE_VERSION" /tmp/toolchain.txt
+          grep -Fx "Build version $XCODE_BUILD" /tmp/toolchain.txt
+          test -z "$(git status --porcelain)"
+          xcodebuild -quiet -project "$PROJECT_PATH" -scheme "$SCHEME_NAME" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build
+          app="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/$PRODUCT_NAME.app"
+          bin="$app/$PRODUCT_NAME"
+          bash scripts/dump-permissions.sh "$app" Release
+          mkdir -p "$RUNNER_TEMP/dist/Payload"
+          out="$RUNNER_TEMP/dist"
+          xcrun vtool -show-build "$bin" | tee "$out/platform.txt"
+          grep -E 'platform[[:space:]]+IOS$' "$out/platform.txt"
+          test "$(xcrun lipo -archs "$bin")" = arm64
+          strings "$bin" > "$RUNNER_TEMP/symbols.txt"
+          if grep -E 'CamCardUITest|lab\.preview|lab\.allow|SimulatedCamera|CAMCARD_CAMERA_TEST|b25\.inject' "$RUNNER_TEMP/symbols.txt"; then
+            exit 1
+          fi
+          test ! -e "$app/embedded.mobileprovision"
+          git rev-parse HEAD HEAD:CamCard HEAD:CamCard.xcodeproj > "$out/source.txt"
+          cp /tmp/toolchain.txt "$out/"
+          cp -R "$app" "$out/Payload/"
+          cd "$out"
+          zip -qr -X CamCard-iphoneos.ipa Payload
+          unzip -tq CamCard-iphoneos.ipa
+          shasum -a 256 CamCard-iphoneos.ipa | tee sha256.txt
+      - uses: actions/upload-artifact@v5
+        with:
+          name: iphoneos-release
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            ${{ runner.temp }}/dist/CamCard-iphoneos.ipa
+            ${{ runner.temp }}/dist/source.txt
+            ${{ runner.temp }}/dist/toolchain.txt
+            ${{ runner.temp }}/dist/platform.txt
+            ${{ runner.temp }}/dist/sha256.txt
