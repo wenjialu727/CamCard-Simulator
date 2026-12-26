@@ -30,7 +30,10 @@ final class CamCardPhotoLibraryUITests: CamCardUITestCase {
         attachScreenshot("t05-picker-cancelled")
     }
 
-    private func openSystemPhotoPicker() {
+}
+
+fileprivate extension CamCardUITestCase {
+    func openSystemPhotoPicker() {
         tapWhenReady("library.addButton")
         tapWhenReady("library.addPhoto")
         let thumbnail = app.cells.images.firstMatch
@@ -41,7 +44,7 @@ final class CamCardPhotoLibraryUITests: CamCardUITestCase {
         attachScreenshot("t05-system-picker")
     }
 
-    private func selectFirstPhoto() {
+    func selectFirstPhoto() {
         let candidates = [
             app.cells.images.element(boundBy: 0),
             app.scrollViews.images.element(boundBy: 0),
@@ -56,15 +59,106 @@ final class CamCardPhotoLibraryUITests: CamCardUITestCase {
         firstAvailable?.tap()
     }
 
-    private var systemCancelButton: XCUIElement {
+    var systemCancelButton: XCUIElement {
         let predicate = NSPredicate(
             format: "(label == 'Cancel' OR label == '取消') AND identifier != 'capture.cancelButton'"
         )
         return app.buttons.matching(predicate).firstMatch
     }
 
-    private func cancelSystemPhotoPicker() {
+    func cancelSystemPhotoPicker() {
         XCTAssertTrue(systemCancelButton.waitForExistence(timeout: 15), "PhotosPicker 没有取消按钮")
         systemCancelButton.tap()
+    }
+}
+
+/// E2E-01 独立运行。系统相册是唯一图片入口，使用生产 Vision，不带 OCR 桩或故障开关。
+final class CamCardJourneyUITests: CamCardUITestCase {
+    override var extraLaunchArguments: [String] {
+        ["-CamCardUITestEvidence", "-CamCardUITestExportEvidence"]
+    }
+
+    func testSystemPhotoThroughVisionToExportAndRemoval() {
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        XCTAssertEqual(app.cells.count, 0)
+        attachScreenshot("flow-01-empty")
+        tapWhenReady("library.addButton")
+        XCTAssertTrue(waitFor("library.addPhoto"))
+        attachScreenshot("flow-02-menu")
+        tapWhenReady("library.addPhoto")
+        XCTAssertTrue(app.cells.images.firstMatch.waitForExistence(timeout: 30)
+            || systemCancelButton.waitForExistence(timeout: 5))
+        attachScreenshot("flow-03-picker")
+        selectFirstPhoto()
+        XCTAssertTrue(waitFor("capture.confirmButton", timeout: 60))
+        attachScreenshot("flow-03-confirm")
+        tapWhenReady("capture.confirmButton")
+        confirmDetectedOrFallback()
+        XCTAssertTrue(waitFor("rectify.startOCRButton", timeout: 90))
+        attachScreenshot("flow-04-rectified")
+        tapWhenReady("rectify.startOCRButton")
+        XCTAssertTrue(waitFor("ocr.extractButton", timeout: 120))
+        attachScreenshot("flow-05-vision")
+        tapVisibleNext("ocr.extractButton")
+        XCTAssertTrue(waitFor("extraction.proceedButton", timeout: 60))
+        attachScreenshot("flow-06-structured")
+        tapVisibleNext("extraction.proceedButton")
+        XCTAssertTrue(waitFor("verification.saveButton", timeout: 60))
+        let corrected = "沈青禾（已核对）"
+        replaceText(corrected, in: "verification.field.name.value")
+        attachScreenshot("flow-07-edit")
+        scrollTo("verification.field.notes.value")
+        type("系统选图验证", into: "verification.field.notes.value")
+        attachScreenshot("flow-08-before-save")
+        tapWhenReady("verification.saveButton")
+        XCTAssertTrue(waitFor("library.addButton", timeout: 120))
+        XCTAssertEqual(app.cells.count, 1)
+        XCTAssertTrue(libraryCell(containing: corrected).waitForExistence(timeout: 12))
+        attachScreenshot("flow-09-library")
+        openLibraryCard(containing: corrected)
+        assertBothImagesSwitchable(screenshotPrefix: "flow-10-images")
+        backToLibrary()
+        search("青禾")
+        XCTAssertTrue(libraryCell(containing: corrected).waitForExistence(timeout: 12))
+        XCTAssertEqual(app.cells.count, 1)
+        attachScreenshot("flow-11-search")
+        openLibraryCard(containing: corrected)
+        scrollTo("detail.tagField")
+        type("复核", into: "detail.tagField")
+        tapWhenReady("detail.addTagButton")
+        XCTAssertTrue(waitFor("detail.tag.复核"))
+        attachScreenshot("flow-12-tag")
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
+        let stopped = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        stopped.name = "flow-13-terminated"
+        stopped.lifetime = .keepAlways
+        add(stopped)
+        app.launchArguments += ["-CamCardUITestSnapshotOnLaunch", "reopened"]
+        app.launch()
+        XCTAssertTrue(waitFor("library.addButton"))
+        XCTAssertEqual(app.cells.count, 1)
+        attachScreenshot("flow-14-reopened")
+        openLibraryCard(containing: corrected)
+        assertBothImagesSwitchable(screenshotPrefix: "flow-15-images")
+        assertDetail("detail.notes", contains: "系统选图验证")
+        scrollTo("detail.tag.复核")
+        XCTAssertTrue(waitFor("detail.tag.复核"))
+        attachScreenshot("flow-15-detail")
+        tapWhenReady("detail.exportButton")
+        let activity = app.otherElements["ActivityListView"]
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(activity.waitForExistence(timeout: 20) || sheet.waitForExistence(timeout: 20))
+        attachScreenshot("flow-16-share")
+        cancelShare()
+        XCTAssertTrue(activity.waitForNonExistence(timeout: 12))
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 12))
+        tapWhenReady("detail.deleteButton")
+        tapWhenReady("detail.confirmDeleteButton")
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        relaunch(withExtraLaunchArguments: extraLaunchArguments + ["-CamCardUITestSnapshotOnLaunch", "deleted"])
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        XCTAssertEqual(app.cells.count, 0)
+        attachScreenshot("flow-17-removed")
     }
 }

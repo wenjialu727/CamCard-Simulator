@@ -55,7 +55,10 @@ final class CamCardExportEvidenceUITests: CamCardUITestCase {
         attachScreenshot("t19-share-cancelled-cleaned")
     }
 
-    private func cancelShare() {
+}
+
+extension CamCardUITestCase {
+    func cancelShare() {
         // Remote share sheet controls arrive after ActivityListView.
         let close = app.buttons["header.closeButton"].firstMatch
         let ready = NSPredicate(format: "exists == true AND hittable == true")

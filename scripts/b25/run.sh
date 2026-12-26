@@ -45,6 +45,10 @@ while [ $# -gt 0 ]; do
             MODE="test"
             shift 2
             ;;
+        --journey)
+            MODE="journey"
+            shift
+            ;;
         --complete)
             MODE="complete"
             shift
@@ -134,7 +138,7 @@ fi
 
 # PhotosPicker 必须使用新模拟器。只清理由本进程创建的设备。
 photos=0
-if [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
+if [ "$MODE" = journey ] || [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
     [ -z "$UDID" ] || { echo "相册回归拒绝复用已有设备" >&2; exit 2; }
     DEVICE_NAME="CamCard-B25-Photos-$$"
     RUNTIME_ID="com.apple.CoreSimulator.SimRuntime.$(cc_simulator_runtime_token "$SIM_RUNTIME")"
@@ -337,7 +341,7 @@ run_case() {
             --classes "$classes"
             --output "$group_dir/verdict.json"
         )
-        if [ "$expected_mode" = b25 ]; then
+        if [ "$expected_mode" = b25 ] || [ "$expected_mode" = journey ]; then
             parser_args+=(
             --evidence "$group_dir/evidence"
             --min-evidence-dirs "$expected_count"
@@ -419,8 +423,36 @@ case "$MODE" in
         esac
         run_case "single" "$class_name" 1 0 "$SINGLE_TEST" "$expected_mode" || exit $?
         ;;
-    regression|complete)
-        run_case "regression" "$REGRESSION_CLASSES" 17 0 "" "regression" || failed=$?
+    regression|complete|journey)
+        if [ "$MODE" = journey ]; then
+            # 仅在一次性模拟器上录制，同时在删除前保留测试卡信封以便离线核对。
+            xcrun simctl io "$UDID" recordVideo --codec=h264 "$ROUND_DIR/journey.mp4" > "$ROUND_DIR/video.log" 2>&1 &
+            rec=$!
+            (
+                while true; do
+                    app_data="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
+                    if [ -n "$app_data" ]; then
+                        for card in "$app_data/Library/Application Support/CamCardUITests"/b20-*/Cards/*.json; do
+                            if [ -f "$card" ]; then
+                                cp "$card" "$ROUND_DIR/envelope.tmp" && mv "$ROUND_DIR/envelope.tmp" "$ROUND_DIR/envelope.json" || true
+                            fi
+                        done
+                    fi
+                    sleep 2
+                done
+            ) &
+            monitor=$!
+            run_case journey CamCardJourneyUITests 1 2 "" journey || failed=$?
+            kill "$monitor" 2>/dev/null || true
+            wait "$monitor" || true
+            kill -INT "$rec" 2>/dev/null || true
+            wait "$rec" || true
+            for f in journey.mp4 envelope.json; do
+                if [ ! -s "$ROUND_DIR/$f" ]; then echo "缺失 $f" >&2; failed=23; fi
+            done
+        else
+            run_case "regression" "$REGRESSION_CLASSES" 17 0 "" "regression" || failed=$?
+        fi
         container="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
         if [ -n "$container" ]; then
             export_dir="$container/Library/Application Support/CamCardUITests/B22ExportEvidence"
