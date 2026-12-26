@@ -93,6 +93,7 @@ public protocol RectifiedImageStoring {
 public enum RectifyFallbackReason: String, Equatable {
     case notDetected
     case manualSnapToEdges
+    case userSelectedFullFrame
 }
 
 /// 交给 B08 的结果：处理图字节 + 变换记录；本批不落库。
@@ -346,6 +347,7 @@ public final class RectifyViewModel {
         do {
             let updated = try quad.moving(corner, to: point)
             currentQuad = updated
+            fallbackReason = nil
             lastRejection = nil
             state = .adjusting(updated)
         } catch let error as QuadValidationError {
@@ -380,6 +382,7 @@ public final class RectifyViewModel {
         default:
             return
         }
+        fallbackReason = nil
         lastRejection = nil
         onChange?()
     }
@@ -394,8 +397,8 @@ public final class RectifyViewModel {
         default:
             return
         }
+        fallbackReason = state == .notDetected ? .notDetected : .userSelectedFullFrame
         currentQuad = nil
-        fallbackReason = fallbackReason ?? .notDetected
         confirm()
     }
 

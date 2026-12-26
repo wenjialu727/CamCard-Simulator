@@ -37,6 +37,7 @@ struct ExtractionView: View {
         content
             .navigationTitle("字段抽取")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("返回识别") { dismiss() }

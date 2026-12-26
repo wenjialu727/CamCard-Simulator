@@ -304,7 +304,11 @@ struct RectifyView: View {
             parts.append("手动旋转 \(draft.rotation.degrees)°")
         }
         if let reason = draft.fallbackReason {
-            parts.append(reason == .notDetected ? "回退原因：未检出" : "回退原因：手动贴边")
+            switch reason {
+            case .notDetected: parts.append("回退原因：未检出")
+            case .manualSnapToEdges: parts.append("回退原因：手动贴边")
+            case .userSelectedFullFrame: parts.append("回退原因：主动选择整图")
+            }
         }
         return parts.joined(separator: " · ")
     }

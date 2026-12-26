@@ -49,7 +49,7 @@ final class VisionCardDetector: CardDetecting {
             }
 
             let quad = try CardQuad.normalized(from: points)
-            guard quad.omittedBand != nil else { return .success(quad) }
+            guard quad.needsTextProbe else { return .success(quad) }
             // A dark header can look like the outside of the card. Inspect only a
             // suspicious result. Never forward this preliminary text to the parser.
             let probe = VNRecognizeTextRequest()

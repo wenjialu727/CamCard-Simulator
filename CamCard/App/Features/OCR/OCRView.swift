@@ -27,6 +27,7 @@ struct OCRView: View {
         content
             .navigationTitle("文字识别")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("返回校正") {

@@ -69,12 +69,14 @@ struct CaptureView: View {
                 .navigationTitle("扫描名片")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") {
-                            screen.cancel()
-                            dismiss()
+                    if showsCaptureCancel {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("取消") {
+                                screen.cancel()
+                                dismiss()
+                            }
+                            .accessibilityIdentifier("capture.cancelButton")
                         }
-                        .accessibilityIdentifier("capture.cancelButton")
                     }
                 }
                 .photosPicker(
@@ -118,6 +120,12 @@ struct CaptureView: View {
         }
     }
 
+    // 校正页在同一个导航栈根视图内，取消时须先释放校正会话。
+    private var showsCaptureCancel: Bool {
+        if case .handedOff(let input) = screen.state, RectifiableImage(input: input) != nil { return false }
+        return true
+    }
+
     // MARK: 内容
 
     @ViewBuilder
@@ -133,17 +141,17 @@ struct CaptureView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityIdentifier("capture.preparingView")
 
-        case .previewing:
+        case .previewing, .capturing:
+            // Keep the same AVCaptureVideoPreviewLayer attached until the photo arrives.
             previewScreen
-
-        case .capturing:
-            ZStack {
-                CameraPreviewView(session: screen.session)
-                ProgressView("正在拍摄…")
-                    .padding(12)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-            }
-            .background(Color.black)
+                .disabled(screen.state == .capturing)
+                .overlay {
+                    if screen.state == .capturing {
+                        ProgressView("正在拍摄…")
+                            .padding(12)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
 
         case .captured(let input):
             resultScreen(input)

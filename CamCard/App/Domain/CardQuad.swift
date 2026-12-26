@@ -240,12 +240,39 @@ extension CardQuad {
         }
     }
 
+    // A card can span the width of a portrait photo with padding above and below.
+    // Only probe almost horizontal bodies touching both sides of the image.
+    private var paddedBody: ClosedRange<CGFloat>? {
+        let top = min(topLeft.y, topRight.y)
+        let bottom = max(bottomLeft.y, bottomRight.y)
+        guard top > 0.04, bottom < 0.96, bottom - top >= 0.25,
+              abs(topLeft.y - topRight.y) <= 0.025, abs(bottomLeft.y - bottomRight.y) <= 0.025,
+              max(topLeft.x, bottomLeft.x) <= 0.04, min(topRight.x, bottomRight.x) >= 0.96,
+              (try? validate(tolerance: 0)) != nil else { return nil }
+        return CGFloat(top)...CGFloat(bottom)
+    }
+
+    var needsTextProbe: Bool { omittedBand != nil || paddedBody != nil }
+
     func preservingText(in boxes: [CGRect]) -> CardQuad {
-        guard let band = omittedBand else { return self }
-        let cut = boxes.contains { box in
-            !box.isEmpty && box.width * box.height >= 0.00045
-                && band.contains(CGPoint(x: box.midX, y: box.midY))
+        let text = boxes.filter { !$0.isEmpty && $0.width * $0.height >= 0.00045 }
+        if let band = omittedBand {
+            let cut = text.contains { band.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+            return cut ? .fullFrame : self
         }
-        return cut ? .fullFrame : self
+        guard let body = paddedBody else { return self }
+        let interior = text.filter { body.contains($0.midY) }
+        let reach = min(0.14, (body.upperBound - body.lowerBound) * 0.35)
+        for line in text where !body.contains(line.midY) {
+            let gap = max(body.lowerBound - line.maxY, line.minY - body.upperBound)
+            guard gap <= reach else { continue }
+            // An isolated background sign or duplicate line is not evidence of a header.
+            let aligned = interior.filter { abs($0.minX - line.minX) <= 0.06 }
+            if let first = aligned.min(by: { $0.midY < $1.midY }),
+               aligned.contains(where: { $0.minY >= first.maxY }) {
+                return .fullFrame
+            }
+        }
+        return self
     }
 }

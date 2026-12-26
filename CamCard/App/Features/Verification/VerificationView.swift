@@ -41,6 +41,7 @@ struct VerificationView: View {
         content
             .navigationTitle("人工校对")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
             .toolbar { toolbarContent }
             .alert("放弃本次扫描？", isPresented: $isConfirmingAbandon) {
                 Button("放弃", role: .destructive) {
