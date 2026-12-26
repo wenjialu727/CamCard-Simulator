@@ -180,3 +180,92 @@ final class CamCardJourneyUITests: CamCardUITestCase {
         attachScreenshot("flow-17-removed")
     }
 }
+
+/// Additional continuity checks. Real system picker + Vision, no injected OCR or seeded records.
+final class CamCardContinuityUITests: CamCardUITestCase {
+    override var extraLaunchArguments: [String] { ["-CamCardUITestEvidence"] }
+
+    private func scanFromPicker() {
+        openSystemPhotoPicker()
+        selectFirstPhoto()
+        XCTAssertTrue(waitFor("capture.confirmButton", timeout: 60))
+        tapWhenReady("capture.confirmButton")
+        confirmDetectedOrFallback()
+        XCTAssertTrue(waitFor("rectify.startOCRButton", timeout: 90))
+        tapWhenReady("rectify.startOCRButton")
+        XCTAssertTrue(waitFor("ocr.extractButton", timeout: 120))
+        tapVisibleNext("ocr.extractButton")
+        XCTAssertTrue(waitFor("extraction.proceedButton", timeout: 60))
+        tapVisibleNext("extraction.proceedButton")
+        XCTAssertTrue(waitFor("verification.saveButton", timeout: 60))
+    }
+
+    func testCancelCorrectionThenFixMissingNameOnSameInput() {
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        scanFromPicker()
+        attachScreenshot("t11-original")
+        replaceText("未保存的更正", in: "verification.field.name.value")
+        scrollTo("verification.flag.mobile.0")
+        let flag = element("verification.flag.mobile.0")
+        XCTAssertTrue(flag.waitForExistence(timeout: 12))
+        XCTAssertTrue(flag.label.contains("13712345678") && flag.label.contains("待核对"), flag.label)
+        attachScreenshot("t11-mobile-review")
+        for prefix in ["verification", "extraction"] {
+            scrollTo("\(prefix).abandonButton")
+            tapWhenReady("\(prefix).abandonButton")
+            let button = app.buttons["放弃"].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10))
+            button.tap()
+            if prefix == "verification" {
+                XCTAssertTrue(waitFor("extraction.proceedButton", timeout: 30))
+            }
+        }
+        XCTAssertTrue(waitFor("library.emptyScanButton", timeout: 30))
+        relaunch(withExtraLaunchArguments: extraLaunchArguments + ["-CamCardUITestSnapshotOnLaunch", "cancelled"])
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        XCTAssertEqual(app.cells.count, 0)
+        attachScreenshot("t11-cancelled-empty")
+
+        scanFromPicker()
+        let name = element("verification.field.name.value")
+        XCTAssertTrue(name.waitForExistence(timeout: 12))
+        XCTAssertFalse((name.value as? String ?? "").contains("未保存"))
+        replaceText("沈青禾", in: "verification.field.name.value")
+        attachScreenshot("t11-corrected")
+        tapWhenReady("verification.saveButton")
+        XCTAssertTrue(waitFor("library.addButton", timeout: 120))
+        XCTAssertEqual(app.cells.count, 1)
+        relaunch(withExtraLaunchArguments: extraLaunchArguments + ["-CamCardUITestSnapshotOnLaunch", "corrected"])
+        XCTAssertEqual(app.cells.count, 1)
+        openLibraryCard(containing: "沈青禾")
+        assertDetail("detail.trace.name", contains: "原值：—")
+        assertDetail("detail.trace.name", contains: "终值：沈青禾")
+        attachScreenshot("t11-raw-and-final")
+    }
+
+    func testManualTagAndNoteSurviveTerminationTogether() {
+        createManualCard(name: "手录重启", company: "霁川示例")
+        openFirstCard()
+        tapWhenReady("detail.editButton")
+        scrollTo("manual.notesField")
+        type("备注和标签同时保留", into: "manual.notesField")
+        tapWhenReady("manual.saveButton")
+        assertDetail("detail.notes", contains: "备注和标签同时保留")
+        scrollTo("detail.tagField")
+        type("复测", into: "detail.tagField")
+        tapWhenReady("detail.addTagButton")
+        scrollTo("detail.tag.复测")
+        XCTAssertTrue(waitFor("detail.tag.复测"))
+        attachScreenshot("t18-tag-before-kill")
+        relaunch(withExtraLaunchArguments: extraLaunchArguments + ["-CamCardUITestSnapshotOnLaunch", "manual-tagged"])
+        XCTAssertEqual(app.cells.count, 1)
+        openLibraryCard(containing: "手录重启")
+        assertDetail("detail.company", contains: "霁川示例")
+        assertDetail("detail.source", contains: "手动录入")
+        assertDetail("detail.notes", contains: "备注和标签同时保留")
+        scrollTo("detail.tag.复测")
+        XCTAssertTrue(waitFor("detail.tag.复测"))
+        XCTAssertFalse(element("detail.imagePicker").exists)
+        attachScreenshot("t18-tag-after-relaunch")
+    }
+}

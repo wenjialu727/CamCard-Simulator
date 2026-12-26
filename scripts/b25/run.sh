@@ -48,6 +48,10 @@ while [ $# -gt 0 ]; do
             MODE="test"
             shift 2
             ;;
+        --proof)
+            MODE="proof"
+            shift
+            ;;
         --whole)
             MODE="journey"
             JOURNEY_CASE="testWholePhotoThroughVisionToExportAndRemoval"
@@ -146,7 +150,7 @@ fi
 
 # PhotosPicker 必须使用新模拟器。只清理由本进程创建的设备。
 photos=0
-if [ "$MODE" = journey ] || [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
+if [ "$MODE" = proof ] || [ "$MODE" = journey ] || [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
     [ -z "$UDID" ] || { echo "相册回归拒绝复用已有设备" >&2; exit 2; }
     DEVICE_NAME="CamCard-B25-Photos-$$"
     RUNTIME_ID="com.apple.CoreSimulator.SimRuntime.$(cc_simulator_runtime_token "$SIM_RUNTIME")"
@@ -349,7 +353,7 @@ run_case() {
             --classes "$classes"
             --output "$group_dir/verdict.json"
         )
-        if [ "$expected_mode" = b25 ] || [ "$expected_mode" = journey ]; then
+        if [ "$expected_mode" = b25 ] || [ "$expected_mode" = journey ] || [ "$expected_mode" = proof ]; then
             parser_args+=(
             --evidence "$group_dir/evidence"
             --min-evidence-dirs "$expected_count"
@@ -430,6 +434,14 @@ case "$MODE" in
             *) expected_mode="b25" ;;
         esac
         run_case "single" "$class_name" 1 0 "$SINGLE_TEST" "$expected_mode" || exit $?
+        ;;
+    proof)
+        xcrun simctl io "$UDID" recordVideo --codec=h264 "$ROUND_DIR/continuity.mp4" > "$ROUND_DIR/video.log" 2>&1 &
+        rec=$!
+        run_case proof CamCardContinuityUITests 2 3 "" proof || failed=$?
+        kill -INT "$rec" 2>/dev/null || true
+        wait "$rec" || true
+        if [ ! -s "$ROUND_DIR/continuity.mp4" ]; then failed=23; fi
         ;;
     regression|complete|journey)
         if [ "$MODE" = journey ]; then
