@@ -1,0 +1,71 @@
+name: iPhone acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Validation group
+        type: choice
+        options: [complete, regression, a, b, c, d, e]
+        default: complete
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: ${{ matrix.device }} / ${{ matrix.style }}
+    runs-on: macos-15
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {device: iPhone 16 Pro, style: light, code: pro}
+          - {device: iPhone 16e, style: light, code: standard}
+          - {device: iPhone SE (3rd generation), style: dark, code: compact}
+    env:
+      CHECK_DEVICE: ${{ matrix.device }}
+      CHECK_STYLE: ${{ matrix.style }}
+      SCOPE: ${{ inputs.scope }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Record source and configuration
+        run: |
+          mkdir -p build
+          git rev-parse HEAD | tee build/revision.txt
+          echo "$CHECK_DEVICE / $CHECK_STYLE" | tee build/profile.txt
+          xcodebuild -version
+          xcrun simctl list runtimes
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+      - name: Simulator tests
+        run: |
+          case "$SCOPE" in
+            complete) bash scripts/b25/run.sh --complete ;;
+            regression) bash scripts/b25/run.sh --regression ;;
+            a|b|c|d|e) bash scripts/b25/run.sh --group "$SCOPE" ;;
+            *) exit 2 ;;
+          esac
+      - name: Check release isolation
+        if: always()
+        run: bash scripts/b25/run.sh --release-check
+      - name: Inspect Debug and Release application permissions
+        if: always()
+        run: |
+          set -eo pipefail
+          for config in Debug Release; do
+            app=$(find build/b25 -name CamCard.app -path "*/Products/$config-iphonesimulator/*" | head -1)
+            bash scripts/dump-permissions.sh "$app" "$config" | tee "build/permissions-$config.txt"
+          done
+      - name: Bundle evidence
+        if: always()
+        run: |
+          cd build
+          find b25 -name '*.log' -exec grep -H 'error:' {} + | head -40 || true
+          zip -qr audit.zip *.txt b25 -x "*/DerivedData/*" "*/result.xcresult/*" "*/strings.txt" "*/attachments/*.mp4"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ios-${{ matrix.code }}
+          path: build/audit.zip
+          if-no-files-found: error
+          retention-days: 1

@@ -1,0 +1,955 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0A0000000000000000000015 /* CamCardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000012 /* CamCardApp.swift */; };
+		0A0000000000000000000016 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000013 /* RootView.swift */; };
+		0A0000000000000000000017 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000014 /* Assets.xcassets */; };
+		0A000000000000000000001F /* CardID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000019 /* CardID.swift */; };
+		0A0000000000000000000020 /* FieldValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000001A /* FieldValue.swift */; };
+		0A0000000000000000000021 /* BusinessCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000001B /* BusinessCard.swift */; };
+		0A0000000000000000000022 /* CardRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000001C /* CardRepository.swift */; };
+		0A0000000000000000000023 /* CardFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000001D /* CardFileStore.swift */; };
+		0A0000000000000000000024 /* FileCardRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000001E /* FileCardRepository.swift */; };
+		0A0000000000000000000031 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000029 /* AppEnvironment.swift */; };
+		0A0000000000000000000032 /* LibraryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000002A /* LibraryViewModel.swift */; };
+		0A0000000000000000000033 /* ManualEntryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000002B /* ManualEntryViewModel.swift */; };
+		0A0000000000000000000034 /* ManualEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000002F /* ManualEntryView.swift */; };
+		0A0000000000000000000035 /* CardDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000030 /* CardDetailView.swift */; };
+		0A0000000000000000000088 /* CardSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000082 /* CardSearch.swift */; };
+		0A0000000000000000000089 /* ContactLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000083 /* ContactLink.swift */; };
+		0A000000000000000000008A /* CardDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000084 /* CardDetailViewModel.swift */; };
+		0A000000000000000000008B /* TagLibraryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000085 /* TagLibraryViewModel.swift */; };
+		0A000000000000000000008C /* TagManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000087 /* TagManagerView.swift */; };
+		0A0000000000000000000093 /* VCardExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000008D /* VCardExporter.swift */; };
+		0A0000000000000000000094 /* VCardExportStoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000008E /* VCardExportStoring.swift */; };
+		0A0000000000000000000095 /* FileVCardExportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000008F /* FileVCardExportStore.swift */; };
+		0A0000000000000000000096 /* CardExportViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000090 /* CardExportViewModel.swift */; };
+		0A0000000000000000000097 /* ExportShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000091 /* ExportShareSheet.swift */; };
+		0A000000000000000000009E /* EvaluationIntegrity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000009B /* EvaluationIntegrity.swift */; };
+		0A000000000000000000009F /* DatasetIntake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000009C /* DatasetIntake.swift */; };
+		0A00000000000000000000A0 /* EvaluationRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000009D /* EvaluationRun.swift */; };
+		0A000000000000000000003C /* CardImageInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000036 /* CardImageInput.swift */; };
+		0A000000000000000000003D /* AcquisitionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000037 /* AcquisitionViewModel.swift */; };
+		0A000000000000000000003E /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000038 /* CaptureView.swift */; };
+		0A000000000000000000003F /* CameraPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000039 /* CameraPreviewView.swift */; };
+		0A0000000000000000000040 /* PickedImageInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000003A /* PickedImageInspector.swift */; };
+		0A0000000000000000000041 /* CameraSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000003B /* CameraSessionController.swift */; };
+		0A000000000000000000004D /* CardQuad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000044 /* CardQuad.swift */; };
+		0A000000000000000000004E /* ExifOrientation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000045 /* ExifOrientation.swift */; };
+		0A000000000000000000004F /* ImageDisplayLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000046 /* ImageDisplayLayout.swift */; };
+		0A0000000000000000000050 /* RectifyViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000047 /* RectifyViewModel.swift */; };
+		0A0000000000000000000051 /* RectifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000048 /* RectifyView.swift */; };
+		0A0000000000000000000052 /* UprightImageDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000049 /* UprightImageDecoder.swift */; };
+		0A0000000000000000000053 /* VisionCardDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000004A /* VisionCardDetector.swift */; };
+		0A0000000000000000000054 /* CoreImageRectifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000004B /* CoreImageRectifier.swift */; };
+		0A0000000000000000000055 /* FileRectifiedImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000004C /* FileRectifiedImageStore.swift */; };
+		0A0000000000000000000059 /* OCRTextLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000058 /* OCRTextLine.swift */; };
+		0A000000000000000000005B /* OCRViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000005A /* OCRViewModel.swift */; };
+		0A000000000000000000005D /* FileScanSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000005C /* FileScanSessionStore.swift */; };
+		0A000000000000000000005F /* VisionTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000005E /* VisionTextRecognizer.swift */; };
+		0A0000000000000000000061 /* OCRView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000060 /* OCRView.swift */; };
+		0A0000000000000000000065 /* ContactField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000064 /* ContactField.swift */; };
+		0A0000000000000000000067 /* TextNormalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000066 /* TextNormalization.swift */; };
+		0A0000000000000000000069 /* FieldExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000068 /* FieldExtractor.swift */; };
+		0A00000000000000000000A2 /* CardTextLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000A1 /* CardTextLayout.swift */; };
+		0A000000000000000000006B /* ExtractionScoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000006A /* ExtractionScoring.swift */; };
+		0A000000000000000000006D /* ExtractionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000006C /* ExtractionViewModel.swift */; };
+		0A000000000000000000006F /* ExtractionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000006E /* ExtractionView.swift */; };
+		0A0000000000000000000075 /* VerificationDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000074 /* VerificationDraft.swift */; };
+		0A0000000000000000000077 /* FieldReviewFlag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000076 /* FieldReviewFlag.swift */; };
+		0A0000000000000000000079 /* VerificationRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A0000000000000000000078 /* VerificationRecord.swift */; };
+		0A000000000000000000007B /* VerificationViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000007A /* VerificationViewModel.swift */; };
+		0A000000000000000000007D /* FileVerificationArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000007C /* FileVerificationArchive.swift */; };
+		0A000000000000000000007F /* VerificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A000000000000000000007E /* VerificationView.swift */; };
+		0A00000000000000000000BE /* CamCardUITestsSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000BB /* CamCardUITestsSupport.swift */; };
+		0A00000000000000000000BF /* CamCardRequiredUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000BC /* CamCardRequiredUITests.swift */; };
+		0A00000000000000000000C0 /* CamCardScanUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000BD /* CamCardScanUITests.swift */; };
+		0A00000000000000000000C1 /* CamCardScannerEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D1 /* CamCardScannerEntryUITests.swift */; };
+		0A00000000000000000000C2 /* CamCardPhotoLibraryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D2 /* CamCardPhotoLibraryUITests.swift */; };
+		0A00000000000000000000C3 /* CamCardRectificationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D3 /* CamCardRectificationUITests.swift */; };
+		0A00000000000000000000C4 /* CamCardFieldFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D4 /* CamCardFieldFlowUITests.swift */; };
+		0A00000000000000000000C5 /* CamCardExportEvidenceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D5 /* CamCardExportEvidenceUITests.swift */; };
+		0A00000000000000000000C6 /* B22ContactCard.png in Resources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D6 /* B22ContactCard.png */; };
+		0A00000000000000000000C7 /* B22TiltedCard.png in Resources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D7 /* B22TiltedCard.png */; };
+		0A00000000000000000000C8 /* B22BlankPortrait.png in Resources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D8 /* B22BlankPortrait.png */; };
+		0A00000000000000000000C9 /* UITestB22CardFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000D9 /* UITestB22CardFixture.swift */; };
+		0A00000000000000000000CA /* UITestOCRFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000DA /* UITestOCRFixture.swift */; };
+		0A00000000000000000000CB /* UITestVCardExportEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000DB /* UITestVCardExportEvidence.swift */; };
+		0A00000000000000000000F1 /* UITestB25Harness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000F0 /* UITestB25Harness.swift */; };
+		0A00000000000000000000F3 /* CamCardB25UITestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000F2 /* CamCardB25UITestSupport.swift */; };
+		0A00000000000000000000F5 /* CamCardB25ScanCorrectionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000F4 /* CamCardB25ScanCorrectionUITests.swift */; };
+		0A00000000000000000000F7 /* CamCardB25EditSearchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000F6 /* CamCardB25EditSearchUITests.swift */; };
+		0A00000000000000000000F9 /* CamCardB25TagDeleteUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000F8 /* CamCardB25TagDeleteUITests.swift */; };
+		0A00000000000000000000FB /* CamCardB25WriteFailureUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000FA /* CamCardB25WriteFailureUITests.swift */; };
+		0A00000000000000000000FD /* CamCardB25RaceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A00000000000000000000FC /* CamCardB25RaceUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0A0000000000000000000008 /* CamCard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CamCard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A0000000000000000000012 /* CamCardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardApp.swift; sourceTree = "<group>"; };
+		0A0000000000000000000013 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		0A0000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0A0000000000000000000018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		0A0000000000000000000019 /* CardID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardID.swift; sourceTree = "<group>"; };
+		0A000000000000000000001A /* FieldValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValue.swift; sourceTree = "<group>"; };
+		0A000000000000000000001B /* BusinessCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessCard.swift; sourceTree = "<group>"; };
+		0A000000000000000000001C /* CardRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardRepository.swift; sourceTree = "<group>"; };
+		0A000000000000000000001D /* CardFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFileStore.swift; sourceTree = "<group>"; };
+		0A000000000000000000001E /* FileCardRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileCardRepository.swift; sourceTree = "<group>"; };
+		0A0000000000000000000029 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
+		0A000000000000000000002A /* LibraryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryViewModel.swift; sourceTree = "<group>"; };
+		0A000000000000000000002B /* ManualEntryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualEntryViewModel.swift; sourceTree = "<group>"; };
+		0A000000000000000000002F /* ManualEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualEntryView.swift; sourceTree = "<group>"; };
+		0A0000000000000000000030 /* CardDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDetailView.swift; sourceTree = "<group>"; };
+		0A0000000000000000000082 /* CardSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSearch.swift; sourceTree = "<group>"; };
+		0A0000000000000000000083 /* ContactLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactLink.swift; sourceTree = "<group>"; };
+		0A0000000000000000000084 /* CardDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDetailViewModel.swift; sourceTree = "<group>"; };
+		0A0000000000000000000085 /* TagLibraryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagLibraryViewModel.swift; sourceTree = "<group>"; };
+		0A0000000000000000000087 /* TagManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagerView.swift; sourceTree = "<group>"; };
+		0A000000000000000000008D /* VCardExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCardExporter.swift; sourceTree = "<group>"; };
+		0A000000000000000000008E /* VCardExportStoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCardExportStoring.swift; sourceTree = "<group>"; };
+		0A000000000000000000008F /* FileVCardExportStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileVCardExportStore.swift; sourceTree = "<group>"; };
+		0A0000000000000000000090 /* CardExportViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardExportViewModel.swift; sourceTree = "<group>"; };
+		0A0000000000000000000091 /* ExportShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportShareSheet.swift; sourceTree = "<group>"; };
+		0A0000000000000000000036 /* CardImageInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardImageInput.swift; sourceTree = "<group>"; };
+		0A0000000000000000000037 /* AcquisitionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcquisitionViewModel.swift; sourceTree = "<group>"; };
+		0A0000000000000000000038 /* CaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureView.swift; sourceTree = "<group>"; };
+		0A0000000000000000000039 /* CameraPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreviewView.swift; sourceTree = "<group>"; };
+		0A000000000000000000003A /* PickedImageInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickedImageInspector.swift; sourceTree = "<group>"; };
+		0A000000000000000000003B /* CameraSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSessionController.swift; sourceTree = "<group>"; };
+		0A0000000000000000000044 /* CardQuad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardQuad.swift; sourceTree = "<group>"; };
+		0A0000000000000000000045 /* ExifOrientation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExifOrientation.swift; sourceTree = "<group>"; };
+		0A0000000000000000000046 /* ImageDisplayLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageDisplayLayout.swift; sourceTree = "<group>"; };
+		0A0000000000000000000047 /* RectifyViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectifyViewModel.swift; sourceTree = "<group>"; };
+		0A0000000000000000000048 /* RectifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectifyView.swift; sourceTree = "<group>"; };
+		0A0000000000000000000049 /* UprightImageDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UprightImageDecoder.swift; sourceTree = "<group>"; };
+		0A000000000000000000004A /* VisionCardDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionCardDetector.swift; sourceTree = "<group>"; };
+		0A000000000000000000004B /* CoreImageRectifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreImageRectifier.swift; sourceTree = "<group>"; };
+		0A000000000000000000004C /* FileRectifiedImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRectifiedImageStore.swift; sourceTree = "<group>"; };
+		0A0000000000000000000058 /* OCRTextLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRTextLine.swift; sourceTree = "<group>"; };
+		0A000000000000000000005A /* OCRViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRViewModel.swift; sourceTree = "<group>"; };
+		0A000000000000000000005C /* FileScanSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileScanSessionStore.swift; sourceTree = "<group>"; };
+		0A000000000000000000005E /* VisionTextRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionTextRecognizer.swift; sourceTree = "<group>"; };
+		0A0000000000000000000060 /* OCRView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRView.swift; sourceTree = "<group>"; };
+		0A0000000000000000000064 /* ContactField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactField.swift; sourceTree = "<group>"; };
+		0A0000000000000000000066 /* TextNormalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextNormalization.swift; sourceTree = "<group>"; };
+		0A0000000000000000000068 /* FieldExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldExtractor.swift; sourceTree = "<group>"; };
+		0A00000000000000000000A1 /* CardTextLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardTextLayout.swift; sourceTree = "<group>"; };
+		0A000000000000000000006A /* ExtractionScoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractionScoring.swift; sourceTree = "<group>"; };
+		0A000000000000000000006C /* ExtractionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractionViewModel.swift; sourceTree = "<group>"; };
+		0A000000000000000000006E /* ExtractionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractionView.swift; sourceTree = "<group>"; };
+		0A0000000000000000000074 /* VerificationDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerificationDraft.swift; sourceTree = "<group>"; };
+		0A0000000000000000000076 /* FieldReviewFlag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldReviewFlag.swift; sourceTree = "<group>"; };
+		0A0000000000000000000078 /* VerificationRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerificationRecord.swift; sourceTree = "<group>"; };
+		0A000000000000000000007A /* VerificationViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerificationViewModel.swift; sourceTree = "<group>"; };
+		0A000000000000000000007C /* FileVerificationArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileVerificationArchive.swift; sourceTree = "<group>"; };
+		0A000000000000000000007E /* VerificationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerificationView.swift; sourceTree = "<group>"; };
+		0A000000000000000000009B /* EvaluationIntegrity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaluationIntegrity.swift; sourceTree = "<group>"; };
+		0A000000000000000000009C /* DatasetIntake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatasetIntake.swift; sourceTree = "<group>"; };
+		0A000000000000000000009D /* EvaluationRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaluationRun.swift; sourceTree = "<group>"; };
+		0A00000000000000000000B0 /* CamCardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CamCardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A00000000000000000000BB /* CamCardUITestsSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardUITestsSupport.swift; sourceTree = "<group>"; };
+		0A00000000000000000000BC /* CamCardRequiredUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardRequiredUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000BD /* CamCardScanUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardScanUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000D1 /* CamCardScannerEntryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardScannerEntryUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000D2 /* CamCardPhotoLibraryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardPhotoLibraryUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000D3 /* CamCardRectificationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardRectificationUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000D4 /* CamCardFieldFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardFieldFlowUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000D5 /* CamCardExportEvidenceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardExportEvidenceUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000D6 /* B22ContactCard.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = B22ContactCard.png; sourceTree = "<group>"; };
+		0A00000000000000000000D7 /* B22TiltedCard.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = B22TiltedCard.png; sourceTree = "<group>"; };
+		0A00000000000000000000D8 /* B22BlankPortrait.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = B22BlankPortrait.png; sourceTree = "<group>"; };
+		0A00000000000000000000D9 /* UITestB22CardFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestB22CardFixture.swift; sourceTree = "<group>"; };
+		0A00000000000000000000DA /* UITestOCRFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestOCRFixture.swift; sourceTree = "<group>"; };
+		0A00000000000000000000DB /* UITestVCardExportEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestVCardExportEvidence.swift; sourceTree = "<group>"; };
+		0A00000000000000000000F0 /* UITestB25Harness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestB25Harness.swift; sourceTree = "<group>"; };
+		0A00000000000000000000F2 /* CamCardB25UITestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardB25UITestSupport.swift; sourceTree = "<group>"; };
+		0A00000000000000000000F4 /* CamCardB25ScanCorrectionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardB25ScanCorrectionUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000F6 /* CamCardB25EditSearchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardB25EditSearchUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000F8 /* CamCardB25TagDeleteUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardB25TagDeleteUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000FA /* CamCardB25WriteFailureUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardB25WriteFailureUITests.swift; sourceTree = "<group>"; };
+		0A00000000000000000000FC /* CamCardB25RaceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamCardB25RaceUITests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0A000000000000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0A00000000000000000000B4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0A0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000004 /* CamCard */,
+				0A00000000000000000000B1 /* CamCardUITests */,
+				0A0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000008 /* CamCard.app */,
+				0A00000000000000000000B0 /* CamCardUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		0A00000000000000000000B1 /* CamCardUITests */ = {
+			isa = PBXGroup;
+			children = (
+				0A00000000000000000000BB /* CamCardUITestsSupport.swift */,
+				0A00000000000000000000BC /* CamCardRequiredUITests.swift */,
+				0A00000000000000000000BD /* CamCardScanUITests.swift */,
+				0A00000000000000000000D1 /* CamCardScannerEntryUITests.swift */,
+				0A00000000000000000000D2 /* CamCardPhotoLibraryUITests.swift */,
+				0A00000000000000000000D3 /* CamCardRectificationUITests.swift */,
+				0A00000000000000000000D4 /* CamCardFieldFlowUITests.swift */,
+				0A00000000000000000000D5 /* CamCardExportEvidenceUITests.swift */,
+				0A00000000000000000000F2 /* CamCardB25UITestSupport.swift */,
+				0A00000000000000000000F4 /* CamCardB25ScanCorrectionUITests.swift */,
+				0A00000000000000000000F6 /* CamCardB25EditSearchUITests.swift */,
+				0A00000000000000000000F8 /* CamCardB25TagDeleteUITests.swift */,
+				0A00000000000000000000FA /* CamCardB25WriteFailureUITests.swift */,
+				0A00000000000000000000FC /* CamCardB25RaceUITests.swift */,
+				0A00000000000000000000E1 /* Fixtures */,
+			);
+			path = CamCardUITests;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000004 /* CamCard */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000005 /* App */,
+				0A0000000000000000000006 /* Resources */,
+				0A0000000000000000000018 /* Info.plist */,
+			);
+			path = CamCard;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000005 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000012 /* CamCardApp.swift */,
+				0A0000000000000000000013 /* RootView.swift */,
+				0A0000000000000000000028 /* Application */,
+				0A0000000000000000000025 /* Domain */,
+				0A000000000000000000002C /* Features */,
+				0A0000000000000000000026 /* Infrastructure */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000006 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000014 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000025 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000019 /* CardID.swift */,
+				0A000000000000000000001A /* FieldValue.swift */,
+				0A000000000000000000001B /* BusinessCard.swift */,
+				0A000000000000000000001C /* CardRepository.swift */,
+				0A0000000000000000000036 /* CardImageInput.swift */,
+				0A0000000000000000000044 /* CardQuad.swift */,
+				0A0000000000000000000045 /* ExifOrientation.swift */,
+				0A0000000000000000000046 /* ImageDisplayLayout.swift */,
+				0A0000000000000000000058 /* OCRTextLine.swift */,
+				0A0000000000000000000082 /* CardSearch.swift */,
+				0A0000000000000000000083 /* ContactLink.swift */,
+				0A0000000000000000000092 /* CardExport */,
+				0A0000000000000000000070 /* Extraction */,
+				0A000000000000000000009A /* Evaluation */,
+				0A0000000000000000000080 /* Verification */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000028 /* Application */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000029 /* AppEnvironment.swift */,
+				0A000000000000000000002A /* LibraryViewModel.swift */,
+				0A000000000000000000002B /* ManualEntryViewModel.swift */,
+				0A0000000000000000000037 /* AcquisitionViewModel.swift */,
+				0A0000000000000000000047 /* RectifyViewModel.swift */,
+				0A000000000000000000005A /* OCRViewModel.swift */,
+				0A000000000000000000006C /* ExtractionViewModel.swift */,
+				0A000000000000000000007A /* VerificationViewModel.swift */,
+				0A0000000000000000000084 /* CardDetailViewModel.swift */,
+				0A0000000000000000000085 /* TagLibraryViewModel.swift */,
+				0A0000000000000000000090 /* CardExportViewModel.swift */,
+				0A00000000000000000000DB /* UITestVCardExportEvidence.swift */,
+				0A00000000000000000000F0 /* UITestB25Harness.swift */,
+			);
+			path = Application;
+			sourceTree = "<group>";
+		};
+		0A000000000000000000002C /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000002D /* ManualEntry */,
+				0A000000000000000000002E /* Detail */,
+				0A0000000000000000000042 /* Capture */,
+				0A0000000000000000000056 /* Rectify */,
+				0A0000000000000000000062 /* OCR */,
+				0A0000000000000000000071 /* Extraction */,
+				0A0000000000000000000081 /* Verification */,
+				0A0000000000000000000086 /* Tags */,
+				0A0000000000000000000098 /* Export */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		0A000000000000000000002D /* ManualEntry */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000002F /* ManualEntryView.swift */,
+			);
+			path = ManualEntry;
+			sourceTree = "<group>";
+		};
+		0A000000000000000000002E /* Detail */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000030 /* CardDetailView.swift */,
+			);
+			path = Detail;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000042 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000038 /* CaptureView.swift */,
+				0A00000000000000000000D9 /* UITestB22CardFixture.swift */,
+				0A0000000000000000000039 /* CameraPreviewView.swift */,
+				0A000000000000000000003A /* PickedImageInspector.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000026 /* Infrastructure */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000027 /* Persistence */,
+				0A0000000000000000000043 /* Camera */,
+				0A0000000000000000000057 /* Rectify */,
+				0A0000000000000000000063 /* OCR */,
+				0A0000000000000000000099 /* Export */,
+			);
+			path = Infrastructure;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000056 /* Rectify */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000048 /* RectifyView.swift */,
+			);
+			path = Rectify;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000057 /* Rectify */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000049 /* UprightImageDecoder.swift */,
+				0A000000000000000000004A /* VisionCardDetector.swift */,
+				0A000000000000000000004B /* CoreImageRectifier.swift */,
+				0A000000000000000000004C /* FileRectifiedImageStore.swift */,
+			);
+			path = Rectify;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000062 /* OCR */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000060 /* OCRView.swift */,
+				0A00000000000000000000DA /* UITestOCRFixture.swift */,
+			);
+			path = OCR;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000063 /* OCR */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000005E /* VisionTextRecognizer.swift */,
+				0A000000000000000000005C /* FileScanSessionStore.swift */,
+			);
+			path = OCR;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000070 /* Extraction */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000064 /* ContactField.swift */,
+				0A0000000000000000000066 /* TextNormalization.swift */,
+				0A0000000000000000000068 /* FieldExtractor.swift */,
+				0A00000000000000000000A1 /* CardTextLayout.swift */,
+				0A000000000000000000006A /* ExtractionScoring.swift */,
+			);
+			path = Extraction;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000071 /* Extraction */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000006E /* ExtractionView.swift */,
+			);
+			path = Extraction;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000080 /* Verification */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000074 /* VerificationDraft.swift */,
+				0A0000000000000000000076 /* FieldReviewFlag.swift */,
+				0A0000000000000000000078 /* VerificationRecord.swift */,
+			);
+			path = Verification;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000081 /* Verification */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000007E /* VerificationView.swift */,
+			);
+			path = Verification;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000086 /* Tags */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000087 /* TagManagerView.swift */,
+			);
+			path = Tags;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000043 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000003B /* CameraSessionController.swift */,
+			);
+			path = Camera;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000027 /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000001D /* CardFileStore.swift */,
+				0A000000000000000000001E /* FileCardRepository.swift */,
+				0A000000000000000000007C /* FileVerificationArchive.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000092 /* CardExport */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000008D /* VCardExporter.swift */,
+				0A000000000000000000008E /* VCardExportStoring.swift */,
+			);
+			path = CardExport;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000098 /* Export */ = {
+			isa = PBXGroup;
+			children = (
+				0A0000000000000000000091 /* ExportShareSheet.swift */,
+			);
+			path = Export;
+			sourceTree = "<group>";
+		};
+		0A000000000000000000009A /* Evaluation */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000009B /* EvaluationIntegrity.swift */,
+				0A000000000000000000009C /* DatasetIntake.swift */,
+				0A000000000000000000009D /* EvaluationRun.swift */,
+			);
+			path = Evaluation;
+			sourceTree = "<group>";
+		};
+		0A0000000000000000000099 /* Export */ = {
+			isa = PBXGroup;
+			children = (
+				0A000000000000000000008F /* FileVCardExportStore.swift */,
+			);
+			path = Export;
+			sourceTree = "<group>";
+		};
+		0A00000000000000000000E1 /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				0A00000000000000000000D6 /* B22ContactCard.png */,
+				0A00000000000000000000D7 /* B22TiltedCard.png */,
+				0A00000000000000000000D8 /* B22BlankPortrait.png */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0A0000000000000000000007 /* CamCard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A000000000000000000000D /* Build configuration list for PBXNativeTarget "CamCard" */;
+			buildPhases = (
+				0A0000000000000000000009 /* Sources */,
+				0A000000000000000000000A /* Frameworks */,
+				0A000000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CamCard;
+			productName = CamCard;
+			productReference = 0A0000000000000000000008 /* CamCard.app */;
+			productType = "com.apple.product-type.application";
+		};
+		0A00000000000000000000B2 /* CamCardUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A00000000000000000000B8 /* Build configuration list for PBXNativeTarget "CamCardUITests" */;
+			buildPhases = (
+				0A00000000000000000000B3 /* Sources */,
+				0A00000000000000000000B4 /* Frameworks */,
+				0A00000000000000000000B5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0A00000000000000000000B9 /* PBXTargetDependency */,
+			);
+			name = CamCardUITests;
+			productName = CamCardUITests;
+			productReference = 0A00000000000000000000B0 /* CamCardUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0A0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1640;
+				LastUpgradeCheck = 1640;
+				TargetAttributes = {
+					0A0000000000000000000007 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					0A00000000000000000000B2 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 0A0000000000000000000007;
+					};
+				};
+			};
+			buildConfigurationList = 0A000000000000000000000C /* Build configuration list for PBXProject "CamCard" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 0A0000000000000000000002;
+			productRefGroup = 0A0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0A0000000000000000000007 /* CamCard */,
+				0A00000000000000000000B2 /* CamCardUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0A000000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A0000000000000000000017 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0A00000000000000000000B5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A00000000000000000000C6 /* B22ContactCard.png in Resources */,
+				0A00000000000000000000C7 /* B22TiltedCard.png in Resources */,
+				0A00000000000000000000C8 /* B22BlankPortrait.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0A0000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A0000000000000000000015 /* CamCardApp.swift in Sources */,
+				0A0000000000000000000016 /* RootView.swift in Sources */,
+				0A000000000000000000001F /* CardID.swift in Sources */,
+				0A0000000000000000000020 /* FieldValue.swift in Sources */,
+				0A0000000000000000000021 /* BusinessCard.swift in Sources */,
+				0A0000000000000000000022 /* CardRepository.swift in Sources */,
+				0A0000000000000000000023 /* CardFileStore.swift in Sources */,
+				0A0000000000000000000024 /* FileCardRepository.swift in Sources */,
+				0A0000000000000000000031 /* AppEnvironment.swift in Sources */,
+				0A0000000000000000000032 /* LibraryViewModel.swift in Sources */,
+				0A0000000000000000000033 /* ManualEntryViewModel.swift in Sources */,
+				0A0000000000000000000034 /* ManualEntryView.swift in Sources */,
+				0A0000000000000000000035 /* CardDetailView.swift in Sources */,
+				0A000000000000000000003C /* CardImageInput.swift in Sources */,
+				0A000000000000000000003D /* AcquisitionViewModel.swift in Sources */,
+				0A000000000000000000003E /* CaptureView.swift in Sources */,
+				0A00000000000000000000C9 /* UITestB22CardFixture.swift in Sources */,
+				0A000000000000000000003F /* CameraPreviewView.swift in Sources */,
+				0A0000000000000000000040 /* PickedImageInspector.swift in Sources */,
+				0A0000000000000000000041 /* CameraSessionController.swift in Sources */,
+				0A000000000000000000004D /* CardQuad.swift in Sources */,
+				0A000000000000000000004E /* ExifOrientation.swift in Sources */,
+				0A000000000000000000004F /* ImageDisplayLayout.swift in Sources */,
+				0A0000000000000000000050 /* RectifyViewModel.swift in Sources */,
+				0A0000000000000000000051 /* RectifyView.swift in Sources */,
+				0A0000000000000000000052 /* UprightImageDecoder.swift in Sources */,
+				0A0000000000000000000053 /* VisionCardDetector.swift in Sources */,
+				0A0000000000000000000054 /* CoreImageRectifier.swift in Sources */,
+				0A0000000000000000000055 /* FileRectifiedImageStore.swift in Sources */,
+				0A0000000000000000000059 /* OCRTextLine.swift in Sources */,
+				0A000000000000000000005B /* OCRViewModel.swift in Sources */,
+				0A000000000000000000005D /* FileScanSessionStore.swift in Sources */,
+				0A000000000000000000005F /* VisionTextRecognizer.swift in Sources */,
+				0A0000000000000000000061 /* OCRView.swift in Sources */,
+				0A00000000000000000000CA /* UITestOCRFixture.swift in Sources */,
+				0A0000000000000000000065 /* ContactField.swift in Sources */,
+				0A0000000000000000000067 /* TextNormalization.swift in Sources */,
+				0A0000000000000000000069 /* FieldExtractor.swift in Sources */,
+				0A00000000000000000000A2 /* CardTextLayout.swift in Sources */,
+				0A000000000000000000006B /* ExtractionScoring.swift in Sources */,
+				0A000000000000000000006D /* ExtractionViewModel.swift in Sources */,
+				0A000000000000000000006F /* ExtractionView.swift in Sources */,
+				0A0000000000000000000075 /* VerificationDraft.swift in Sources */,
+				0A0000000000000000000077 /* FieldReviewFlag.swift in Sources */,
+				0A0000000000000000000079 /* VerificationRecord.swift in Sources */,
+				0A000000000000000000007B /* VerificationViewModel.swift in Sources */,
+				0A000000000000000000007D /* FileVerificationArchive.swift in Sources */,
+				0A000000000000000000007F /* VerificationView.swift in Sources */,
+				0A0000000000000000000088 /* CardSearch.swift in Sources */,
+				0A0000000000000000000089 /* ContactLink.swift in Sources */,
+				0A000000000000000000008A /* CardDetailViewModel.swift in Sources */,
+				0A000000000000000000008B /* TagLibraryViewModel.swift in Sources */,
+				0A000000000000000000008C /* TagManagerView.swift in Sources */,
+				0A0000000000000000000093 /* VCardExporter.swift in Sources */,
+				0A0000000000000000000094 /* VCardExportStoring.swift in Sources */,
+				0A0000000000000000000095 /* FileVCardExportStore.swift in Sources */,
+				0A0000000000000000000096 /* CardExportViewModel.swift in Sources */,
+				0A00000000000000000000CB /* UITestVCardExportEvidence.swift in Sources */,
+				0A00000000000000000000F1 /* UITestB25Harness.swift in Sources */,
+				0A0000000000000000000097 /* ExportShareSheet.swift in Sources */,
+				0A000000000000000000009E /* EvaluationIntegrity.swift in Sources */,
+				0A000000000000000000009F /* DatasetIntake.swift in Sources */,
+				0A00000000000000000000A0 /* EvaluationRun.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0A00000000000000000000B3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A00000000000000000000BE /* CamCardUITestsSupport.swift in Sources */,
+				0A00000000000000000000BF /* CamCardRequiredUITests.swift in Sources */,
+				0A00000000000000000000C0 /* CamCardScanUITests.swift in Sources */,
+				0A00000000000000000000C1 /* CamCardScannerEntryUITests.swift in Sources */,
+				0A00000000000000000000C2 /* CamCardPhotoLibraryUITests.swift in Sources */,
+				0A00000000000000000000C3 /* CamCardRectificationUITests.swift in Sources */,
+				0A00000000000000000000C4 /* CamCardFieldFlowUITests.swift in Sources */,
+				0A00000000000000000000C5 /* CamCardExportEvidenceUITests.swift in Sources */,
+				0A00000000000000000000F3 /* CamCardB25UITestSupport.swift in Sources */,
+				0A00000000000000000000F5 /* CamCardB25ScanCorrectionUITests.swift in Sources */,
+				0A00000000000000000000F7 /* CamCardB25EditSearchUITests.swift in Sources */,
+				0A00000000000000000000F9 /* CamCardB25TagDeleteUITests.swift in Sources */,
+				0A00000000000000000000FB /* CamCardB25WriteFailureUITests.swift in Sources */,
+				0A00000000000000000000FD /* CamCardB25RaceUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		0A00000000000000000000BA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0A0000000000000000000007;
+			remoteInfo = CamCard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		0A00000000000000000000B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0A0000000000000000000007 /* CamCard */;
+			targetProxy = 0A00000000000000000000BA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0A000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		0A000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		0A0000000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CamCard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.camcard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		0A0000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CamCard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.camcard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		0A00000000000000000000B6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.camcard.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = CamCard;
+			};
+			name = Debug;
+		};
+		0A00000000000000000000B7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.camcard.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = CamCard;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0A000000000000000000000C /* Build configuration list for PBXProject "CamCard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A000000000000000000000E /* Debug */,
+				0A000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0A000000000000000000000D /* Build configuration list for PBXNativeTarget "CamCard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A0000000000000000000010 /* Debug */,
+				0A0000000000000000000011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0A00000000000000000000B8 /* Build configuration list for PBXNativeTarget "CamCardUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A00000000000000000000B6 /* Debug */,
+				0A00000000000000000000B7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 0A0000000000000000000001 /* Project object */;
+}

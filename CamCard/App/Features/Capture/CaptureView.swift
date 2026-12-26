@@ -1,0 +1,669 @@
+import AVFoundation
+import Combine
+import PhotosUI
+import SwiftUI
+import UIKit
+
+/// 从名片夹进入采集的方式：相机或相册。相册入口直达系统选择器。
+struct CaptureRequest: Identifiable {
+
+    enum Entry {
+        case camera
+        case photoLibrary
+    }
+
+    let id = UUID()
+    let entry: Entry
+}
+
+/// 采集界面：取景、快门、拍照结果预览、重拍、确认，以及权限/无相机/中断/失败的恢复页。
+struct CaptureView: View {
+
+    let entry: CaptureRequest.Entry
+    /// B10：校对页保存需要同一仓库与校对轨迹存档。
+    let environment: AppEnvironment
+
+    @StateObject private var screen = CaptureScreenModel()
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var isPickerPresented = false
+#if DEBUG
+    @State private var debugImportState = UITestB25CaptureHarness.stateDescription
+#endif
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                content
+#if DEBUG
+                if UITestB25CaptureHarness.showsPanel {
+                    debugHarnessPanel
+                }
+#endif
+            }
+                .navigationTitle("扫描名片")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("取消") {
+                            screen.cancel()
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("capture.cancelButton")
+                    }
+                }
+                .photosPicker(
+                    isPresented: $isPickerPresented,
+                    selection: $pickerItem,
+                    matching: .images,
+                    photoLibrary: .shared()
+                )
+                .onChange(of: pickerItem) { _, item in
+                    guard let item else {
+                        return
+                    }
+                    loadPickedPhoto(item)
+                }
+                .onChange(of: isPickerPresented) { _, presented in
+                    handlePickerDismissal(isPresented: presented)
+                }
+        }
+        .onAppear {
+#if DEBUG
+            if entry == .photoLibrary, ProcessInfo.processInfo.arguments.contains("-CamCardUITestFixtureCard") {
+                loadFixtureCard()
+                return
+            }
+#endif
+            if entry == .camera {
+                screen.startCamera()
+            } else {
+                presentPicker()
+            }
+        }
+        .onDisappear {
+            screen.releaseResources()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                screen.sceneBecameActive()
+            } else {
+                screen.sceneBecameInactive()
+            }
+        }
+    }
+
+    // MARK: 内容
+
+    @ViewBuilder
+    private var content: some View {
+        switch screen.state {
+        case .idle, .checkingPermission, .requestingPermission:
+            VStack(spacing: 12) {
+                ProgressView()
+                Text("正在准备相机…")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("capture.preparingView")
+
+        case .previewing:
+            previewScreen
+
+        case .capturing:
+            ZStack {
+                CameraPreviewView(session: screen.session)
+                ProgressView("正在拍摄…")
+                    .padding(12)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .background(Color.black)
+
+        case .captured(let input):
+            resultScreen(input)
+
+        case .handedOff(let input):
+            if let image = RectifiableImage(input: input) {
+                RectifyView(
+                    image: image,
+                    environment: environment,
+                    onRetake: { screen.restartFromHandOff() },
+                    onClose: {
+                        screen.cancel()
+                        dismiss()
+                    }
+                )
+            } else {
+                VStack(spacing: 12) {
+                    Text("无法读取这张图片，请重新拍摄或从相册换一张。")
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("capture.invalidImageMessage")
+                    Button("重新采集") {
+                        screen.restartFromHandOff()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("capture.restartButton")
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+        case .permissionDenied:
+            recoveryScreen(
+                title: "相机权限已关闭",
+                message: AcquisitionIssue.permissionDenied.message,
+                identifier: "capture.deniedView",
+                showsSettings: true
+            )
+
+        case .permissionRestricted:
+            recoveryScreen(
+                title: "相机访问受限",
+                message: AcquisitionIssue.permissionRestricted.message,
+                identifier: "capture.restrictedView",
+                showsSettings: false
+            )
+
+        case .cameraUnavailable:
+            recoveryScreen(
+                title: "相机不可用",
+                message: AcquisitionIssue.cameraUnavailable.message,
+                identifier: "capture.unavailableView",
+                showsSettings: false
+            )
+
+        case .interrupted:
+            VStack(spacing: 12) {
+                Image(systemName: "pause.circle")
+                    .font(.system(size: 40))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text("相机会话被系统中断")
+                    .font(.headline)
+                Text("中断结束后可以继续取景；已拍摄的照片不会丢失。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("恢复取景") {
+                    screen.resumeFromInterruption()
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("capture.resumeButton")
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("capture.interruptedView")
+
+        case .failed(let issue):
+            VStack(spacing: 12) {
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 40))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(issue.message)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("capture.errorMessage")
+                HStack(spacing: 12) {
+                    if issue.isRetryable {
+                        Button("重试") {
+                            screen.retry()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("capture.retryButton")
+                    }
+                    Button("从相册导入") {
+                        presentPicker()
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("capture.usePhotoLibraryButton")
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("capture.failureView")
+        }
+    }
+
+    private var previewScreen: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                CameraPreviewView(session: screen.session)
+                    .accessibilityIdentifier("capture.preview")
+                Text("把名片放进取景框，尽量占满画面")
+                    .font(.footnote)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.bottom, 12)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.black)
+            .clipped()
+
+            HStack {
+                Button {
+                    presentPicker()
+                } label: {
+                    Label("相册", systemImage: "photo.on.rectangle")
+                }
+                .accessibilityIdentifier("capture.photoButton")
+
+                Spacer()
+
+                Button {
+                    screen.shutter()
+                } label: {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 72, height: 72)
+                        .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 4))
+                }
+                .accessibilityLabel("快门")
+                .accessibilityIdentifier("capture.shutterButton")
+
+                Spacer()
+
+                Button {
+                    screen.cancel()
+                    dismiss()
+                } label: {
+                    Text("取消")
+                }
+                .accessibilityIdentifier("capture.previewCancelButton")
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+        }
+    }
+
+    private func resultScreen(_ input: CardImageInput) -> some View {
+        VStack(spacing: 12) {
+            CapturedImageView(input: input)
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("capture.resultImage")
+
+            Text("请确认照片清晰、方向正确；不满意可以重拍。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Text("来源：\(input.source == .camera ? "相机拍摄" : "从相册导入") · \(input.pixelWidth)×\(input.pixelHeight)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("capture.resultMeta")
+
+            HStack(spacing: 16) {
+                Button("重拍") {
+                    screen.retake()
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("capture.retakeButton")
+
+                Button("确认") {
+                    screen.confirm()
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("capture.confirmButton")
+            }
+        }
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func recoveryScreen(
+        title: String,
+        message: String,
+        identifier: String,
+        showsSettings: Bool
+    ) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "camera.badge.ellipsis")
+                .font(.system(size: 40))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.headline)
+                .accessibilityIdentifier(identifier)
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            if showsSettings {
+                Button("去设置打开相机权限") {
+                    openSystemSettings()
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("capture.openSettingsButton")
+            }
+
+            Button("改用相册导入") {
+                presentPicker()
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("capture.usePhotoLibraryButton")
+
+            Button("关闭") {
+                dismiss()
+            }
+            .accessibilityIdentifier("capture.closeButton")
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+    }
+
+    // MARK: 动作
+
+    private func presentPicker() {
+        // 已有待确认图像时不叠加第二张，避免覆盖用户刚拍的那张。
+        guard screen.state.capturedInput == nil else {
+            return
+        }
+        isPickerPresented = true
+    }
+
+    private func handlePickerDismissal(isPresented: Bool) {
+        guard !isPresented else {
+            return
+        }
+        guard pickerItem == nil else {
+            return
+        }
+        screen.pickerCancelled()
+        // 相册入口进入时，取消选择就回到名片夹，不留下空白采集页。
+        if entry == .photoLibrary, screen.state.capturedInput == nil {
+            dismiss()
+        }
+    }
+
+    private func loadPickedPhoto(_ item: PhotosPickerItem) {
+        guard let generation = screen.requestPhotoImport() else {
+            pickerItem = nil
+            return
+        }
+        Task {
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    screen.handlePhotoImport(.failure(AcquisitionIssue.invalidImage), generation: generation)
+                    pickerItem = nil
+                    return
+                }
+                let payload = try PickedImageInspector.payload(from: data)
+                screen.handlePhotoImport(.success(payload), generation: generation)
+            } catch {
+                screen.handlePhotoImport(.failure(error), generation: generation)
+            }
+            pickerItem = nil
+        }
+    }
+
+    private func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+            return
+        }
+        UIApplication.shared.open(url)
+    }
+
+#if DEBUG
+    /// B20/B25：Debug 且显式传入 `-CamCardUITestFixtureCard` 时，用应用内合成名片图走真实链路。
+    private func loadFixtureCard(variant: UITestB25FixtureVariant = .primary) {
+        if variant == .primary, UITestB25CaptureHarness.consumePhotoFailureOnce() {
+            // B25：只注入一次「所选图片读取失败」，走生产失败分支，不直接设置成功状态。
+            guard let generation = screen.requestPhotoImport() else {
+                return
+            }
+            screen.handlePhotoImport(.failure(AcquisitionIssue.invalidImage), generation: generation)
+            return
+        }
+
+        let arguments = ProcessInfo.processInfo.arguments
+        let data: Data?
+        switch variant {
+        case .primary:
+            if arguments.contains("-CamCardUITestFixtureTiltedCard") {
+                data = UITestB22CardFixture.tiltedCardPNGData()
+            } else if arguments.contains("-CamCardUITestFixtureBlankPortrait") {
+                data = UITestB22CardFixture.blankPortraitPNGData()
+            } else if arguments.contains("-CamCardUITestControlledOCR") {
+                data = UITestB22CardFixture.contactCardPNGData()
+            } else {
+                data = UITestCardFixture.pngData()
+            }
+        case .alternate:
+            // 与默认夹具尺寸明显不同（1500×1000 对 1200×700），用于断言迟到回调未覆盖。
+            data = UITestB22CardFixture.contactCardPNGData()
+        }
+        guard let data,
+              let payload = try? PickedImageInspector.payload(from: data),
+              let generation = screen.requestPhotoImport() else {
+            return
+        }
+
+        // B25：可控屏障。第一次导入的回调被显式持有，待第二次导入展示后再释放。
+        if UITestB25CaptureHarness.isLateImportEnabled, !UITestB25CaptureHarness.hasHeldImport {
+            let model = screen
+            UITestB25CaptureHarness.hold {
+                model.handlePhotoImport(.success(payload), generation: generation)
+            }
+            // 选择器已收起：不再阻塞第二次导入，但本次回调的序号已作废。
+            debugImportState = UITestB25CaptureHarness.stateDescription
+            screen.pickerCancelled()
+            return
+        }
+
+        screen.handlePhotoImport(.success(payload), generation: generation)
+    }
+
+    /// B25：调试面板只在显式开关下出现，普通启动与 Release 不包含。
+    private var debugHarnessPanel: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                if UITestB25CaptureHarness.isLateImportEnabled {
+                    Button("导入B") {
+                        loadFixtureCard(variant: .alternate)
+                    }
+                    .accessibilityIdentifier("capture.debugImportB")
+
+                    Button("释放迟到A") {
+                        UITestB25CaptureHarness.release()
+                        debugImportState = UITestB25CaptureHarness.stateDescription
+                    }
+                    .accessibilityIdentifier("capture.debugReleaseLateImport")
+                }
+                if UITestB25CaptureHarness.isPhotoFailureEnabled {
+                    Button("重选照片") {
+                        loadFixtureCard()
+                    }
+                    .accessibilityIdentifier("capture.debugReselectButton")
+                }
+            }
+            .buttonStyle(.bordered)
+
+            Text(debugImportState)
+                .font(.caption2.monospaced())
+                .accessibilityIdentifier("capture.debugHarnessState")
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity)
+        .background(Color.secondary.opacity(0.12))
+    }
+#endif
+}
+
+// MARK: - 桥接
+
+/// 把可测状态机桥接成 SwiftUI 可观察对象，并持有相机会话。
+final class CaptureScreenModel: ObservableObject {
+
+    @Published private(set) var state: AcquisitionState = .idle
+
+    let controller = CameraSessionController()
+
+    private let model: AcquisitionViewModel
+
+    var session: AVCaptureSession {
+        controller.session
+    }
+
+    init() {
+        let model = AcquisitionViewModel(
+            permission: SystemCameraPermission(),
+            availability: SystemCameraAvailability()
+        )
+        self.model = model
+        model.onChange = { [weak self] in
+            self?.publish()
+        }
+        controller.onInterrupted = { [weak self] in
+            self?.model.handleSessionInterrupted()
+        }
+        controller.onInterruptionEnded = { [weak self] in
+            self?.model.handleInterruptionEnded()
+        }
+        publish()
+    }
+
+    private func publish() {
+        state = model.state
+        switch model.state {
+        case .previewing, .capturing:
+            controller.start()
+        default:
+            controller.stop()
+        }
+    }
+
+    func startCamera() {
+        model.startCamera()
+    }
+
+    func sceneBecameActive() {
+        model.handleSceneBecameActive()
+    }
+
+    func sceneBecameInactive() {
+        model.handleSceneBecameInactive()
+    }
+
+    func resumeFromInterruption() {
+        model.handleInterruptionEnded()
+    }
+
+    func shutter() {
+        guard let generation = model.capturePressed() else {
+            return
+        }
+        controller.capture(generation: generation) { [weak self] result, generation in
+            self?.model.handleCaptureResult(result, generation: generation)
+        }
+    }
+
+    func requestPhotoImport() -> Int? {
+        model.requestPhotoImport()
+    }
+
+    func handlePhotoImport(_ result: Result<PhotoImportPayload, Error>, generation: Int) {
+        model.handlePhotoImport(result, generation: generation)
+    }
+
+    func pickerCancelled() {
+        model.handlePhotoPickerCancelled()
+    }
+
+    func retake() {
+        model.retake()
+    }
+
+    func confirm() {
+        model.confirm()
+    }
+
+    func cancel() {
+        model.cancel()
+    }
+
+    func restartFromHandOff() {
+        model.restartFromHandOff()
+    }
+
+    func retry() {
+        model.dismissFailure()
+    }
+
+    func releaseResources() {
+        controller.stop()
+    }
+}
+
+/// 结果预览图：解码放到后台，避免大图卡住主线程。
+struct CapturedImageView: View {
+
+    let input: CardImageInput
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                ZStack {
+                    Color.secondary.opacity(0.08)
+                    ProgressView()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .task(id: input.id) {
+            let data = input.originalData
+            let decoded = await Task.detached(priority: .userInitiated) {
+                UIImage(data: data)
+            }.value
+            image = decoded
+        }
+    }
+}
+
+#if DEBUG
+/// B20：无隐私的合成名片图，仅供 Debug UI 测试从采集确认开始走真实校正/Vision/抽取。
+enum UITestCardFixture {
+
+    static func pngData() -> Data? {
+        let size = CGSize(width: 1200, height: 700)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        let image = renderer.image { context in
+            let cg = context.cgContext
+            cg.setFillColor(UIColor.white.cgColor)
+            cg.fill(CGRect(origin: .zero, size: size))
+
+            let lines: [(text: String, font: UIFont, y: CGFloat)] = [
+                ("林晓舟", .boldSystemFont(ofSize: 64), 70),
+                ("晨光文具设计有限公司", .systemFont(ofSize: 40), 180),
+                ("产品设计师", .systemFont(ofSize: 36), 250),
+                ("手机 13800009999", .systemFont(ofSize: 32), 350),
+                ("电话 021-55556666", .systemFont(ofSize: 32), 410),
+                ("邮箱 lin@example.com", .systemFont(ofSize: 32), 470),
+                ("www.example.com", .systemFont(ofSize: 32), 530)
+            ]
+            let attributes: [NSAttributedString.Key: Any] = [
+                .foregroundColor: UIColor.black
+            ]
+            for line in lines {
+                var item = attributes
+                item[.font] = line.font
+                line.text.draw(at: CGPoint(x: 70, y: line.y), withAttributes: item)
+            }
+        }
+        return image.pngData()
+    }
+}
+#endif
