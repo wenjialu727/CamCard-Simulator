@@ -110,7 +110,7 @@ func probe(_ n:Int) {
             count=output.lines.count
             languages=output.configuration.effectiveLanguages
             let evidence=OCRRawEvidence(sessionID:id,configuration:output.configuration,
-                lines:output.lines,durationMilliseconds:output.durationMilliseconds,recognizedAt:Date())
+                durationMilliseconds:output.durationMilliseconds,lines:output.lines,recognizedAt:Date())
             status=count == 0 ? "empty" : "extractError"
             if count>0 {
                 let data=try FieldExtractor(layoutMode:.full).extractWithDiagnostics(evidence).extraction
