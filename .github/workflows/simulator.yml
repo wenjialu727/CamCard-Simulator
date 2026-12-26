@@ -5,7 +5,7 @@ on:
       scope:
         description: Validation group
         type: choice
-        options: [complete, compact, split, compact-new, compact-reg, regression, journey, whole, proof, a, b, c, d, e]
+        options: [complete, compact, split, compact-new, compact-reg, regression, journey, whole, proof, camera-lab, a, b, c, d, e]
         default: complete
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 80
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(inputs.scope == 'compact-reg' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-reg"}]}' || inputs.scope == 'compact-new' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-new"}]}' || inputs.scope == 'split' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-reg"},{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-new"}]}' || inputs.scope == 'compact' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact"}]}' || (inputs.scope == 'journey' || inputs.scope == 'whole' || inputs.scope == 'proof') && '{"include":[{"device":"iPhone 16 Pro","style":"light","code":"pro"}]}' || '{"include":[{"device":"iPhone 16 Pro","style":"light","code":"pro"},{"device":"iPhone 16e","style":"light","code":"standard"},{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact"}]}') }}
+      matrix: ${{ fromJSON(inputs.scope == 'compact-reg' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-reg"}]}' || inputs.scope == 'compact-new' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-new"}]}' || inputs.scope == 'split' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-reg"},{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact-new"}]}' || inputs.scope == 'compact' && '{"include":[{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact"}]}' || (inputs.scope == 'journey' || inputs.scope == 'whole' || inputs.scope == 'proof' || inputs.scope == 'camera-lab') && '{"include":[{"device":"iPhone 16 Pro","style":"light","code":"pro"}]}' || '{"include":[{"device":"iPhone 16 Pro","style":"light","code":"pro"},{"device":"iPhone 16e","style":"light","code":"standard"},{"device":"iPhone SE (3rd generation)","style":"dark","code":"compact"}]}') }}
     env:
       CHECK_DEVICE: ${{ matrix.device }}
       CHECK_GROUP: ${{ matrix.code }}
@@ -45,6 +45,7 @@ jobs:
                 compact-new) bash scripts/b25/run.sh --group all ;;
                 *) exit 2 ;;
               esac ;;
+            camera-lab) bash scripts/b25/run.sh --camera-lab ;;
             proof) bash scripts/b25/run.sh --proof ;;
             whole) bash scripts/b25/run.sh --whole ;;
             journey) bash scripts/b25/run.sh --journey ;;

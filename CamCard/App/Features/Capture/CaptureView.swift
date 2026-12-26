@@ -35,6 +35,30 @@ struct CaptureView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+                if let fixture = screen.cameraFixture {
+                    VStack(spacing: 6) {
+                        Text("模拟相机 · 合成图 · 非系统授权")
+                            .font(.caption.bold())
+                            .accessibilityIdentifier("lab.simulation")
+                        if screen.state == .requestingPermission {
+                            HStack {
+                                Button("模拟允许") { fixture.respond(.authorized) }
+                                    .accessibilityIdentifier("lab.allow")
+                                Button("模拟拒绝") { fixture.respond(.denied) }
+                                    .accessibilityIdentifier("lab.deny")
+                            }
+                        } else if screen.state == .permissionDenied {
+                            Button("模拟在设置中允许并返回") {
+                                fixture.respond(.authorized)
+                                screen.sceneBecameActive()
+                            }
+                            .accessibilityIdentifier("lab.return")
+                        }
+                    }
+                    .padding(6).frame(maxWidth: .infinity).background(Color.yellow.opacity(0.25))
+                }
+#endif
                 content
 #if DEBUG
                 if UITestB25CaptureHarness.showsPanel {
@@ -231,8 +255,19 @@ struct CaptureView: View {
     private var previewScreen: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottom) {
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+                if let image = screen.cameraFixture?.preview {
+                    Image(uiImage: image).resizable().scaledToFit()
+                        .accessibilityLabel("合成名片取景")
+                        .accessibilityIdentifier("lab.preview")
+                } else {
+                    CameraPreviewView(session: screen.session)
+                        .accessibilityIdentifier("capture.preview")
+                }
+#else
                 CameraPreviewView(session: screen.session)
                     .accessibilityIdentifier("capture.preview")
+#endif
                 Text("把名片放进取景框，尽量占满画面")
                     .font(.footnote)
                     .padding(.horizontal, 12)
@@ -505,16 +540,30 @@ final class CaptureScreenModel: ObservableObject {
     let controller = CameraSessionController()
 
     private let model: AcquisitionViewModel
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+    let cameraFixture: UITestCameraSource?
+#endif
 
     var session: AVCaptureSession {
         controller.session
     }
 
     init() {
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+        let source = UITestCameraSource()
+        cameraFixture = source
+        let model: AcquisitionViewModel
+        if let source {
+            model = AcquisitionViewModel(permission: source, availability: source)
+        } else {
+            model = AcquisitionViewModel(permission: SystemCameraPermission(), availability: SystemCameraAvailability())
+        }
+#else
         let model = AcquisitionViewModel(
             permission: SystemCameraPermission(),
             availability: SystemCameraAvailability()
         )
+#endif
         self.model = model
         model.onChange = { [weak self] in
             self?.publish()
@@ -530,6 +579,9 @@ final class CaptureScreenModel: ObservableObject {
 
     private func publish() {
         state = model.state
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+        if cameraFixture != nil { return }
+#endif
         switch model.state {
         case .previewing, .capturing:
             controller.start()
@@ -558,6 +610,15 @@ final class CaptureScreenModel: ObservableObject {
         guard let generation = model.capturePressed() else {
             return
         }
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+        if let source = cameraFixture {
+            let result = Result { try source.frame() }
+            DispatchQueue.main.async { [weak self] in
+                self?.model.handleCaptureResult(result, generation: generation)
+            }
+            return
+        }
+#endif
         controller.capture(generation: generation) { [weak self] result, generation in
             self?.model.handleCaptureResult(result, generation: generation)
         }
@@ -664,6 +725,46 @@ enum UITestCardFixture {
             }
         }
         return image.pngData()
+    }
+}
+#endif
+
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+/// Only the permission response and the pixels are simulated. This provider
+/// cannot run in an ordinary Debug build or on a physical device.
+final class UITestCameraSource: CameraPermissionProviding, CameraAvailabilityProviding {
+    let isCameraAvailable = true
+    private(set) var status: CameraPermissionStatus
+    private var pending: ((CameraPermissionStatus) -> Void)?
+    private let data: Data
+    let preview: UIImage
+
+    init?() {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("-CamCardUITestRoot"), args.contains("-CamCardUITestSimulatedCamera"),
+              let bytes = UITestB22CardFixture.contactCardPNGData(), let image = UIImage(data: bytes)
+        else { return nil }
+        data = bytes
+        preview = image
+        status = args.contains("-InitiallyDenied") ? .denied : .notDetermined
+    }
+
+    func request(_ completion: @escaping (CameraPermissionStatus) -> Void) {
+        pending = completion
+    }
+
+    func respond(_ response: CameraPermissionStatus) {
+        status = response
+        let callback = pending
+        pending = nil
+        callback?(response)
+    }
+
+    func frame() throws -> CardImageInput {
+        let image = try PickedImageInspector.payload(from: data)
+        return try CardImageInput(source: .camera, originalData: data,
+                                  pixelWidth: image.pixelWidth, pixelHeight: image.pixelHeight,
+                                  orientation: image.orientation)
     }
 }
 #endif

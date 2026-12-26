@@ -36,6 +36,10 @@ UDID=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --camera-lab)
+            MODE="camera-lab"
+            shift
+            ;;
         --group)
             [ $# -ge 2 ] || { echo "错误：--group 需要 a/b/c/d/e/cde/de/all" >&2; exit 2; }
             GROUP="$2"
@@ -139,7 +143,7 @@ if [ "$MODE" = "release" ]; then
     fi
     strings "$RELEASE_BIN" > "$RELEASE_DIR/strings.txt"
     nm "$RELEASE_BIN" >> "$RELEASE_DIR/strings.txt"
-    if grep -E 'CamCardUITest|UITestB25|B25 注入|UITest(VCardExportEvidence|B22CardFixture|OCRFixture)' "$RELEASE_DIR/strings.txt" > "$RELEASE_DIR/release-hits.txt"; then
+    if grep -E 'CamCardUITest|UITestCameraSource|lab.simulation|UITestB25|B25 注入|UITest(VCardExportEvidence|B22CardFixture|OCRFixture)' "$RELEASE_DIR/strings.txt" > "$RELEASE_DIR/release-hits.txt"; then
         echo "错误：Release 二进制含 UI 测试入口或注入符号，见 $RELEASE_DIR/release-hits.txt" >&2
         exit 24
     fi
@@ -150,7 +154,7 @@ fi
 
 # PhotosPicker 必须使用新模拟器。只清理由本进程创建的设备。
 photos=0
-if [ "$MODE" = proof ] || [ "$MODE" = journey ] || [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
+if [ "$MODE" = camera-lab ] || [ "$MODE" = proof ] || [ "$MODE" = journey ] || [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
     [ -z "$UDID" ] || { echo "相册回归拒绝复用已有设备" >&2; exit 2; }
     DEVICE_NAME="CamCard-B25-Photos-$$"
     RUNTIME_ID="com.apple.CoreSimulator.SimRuntime.$(cc_simulator_runtime_token "$SIM_RUNTIME")"
@@ -210,7 +214,12 @@ fi
 BUILD_DIR="$ROUND_DIR/build"
 mkdir -p "$BUILD_DIR"
 set +e
+extra_flags=()
+if [ "$MODE" = camera-lab ]; then
+    extra_flags=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) DEBUG CAMCARD_CAMERA_TEST')
+fi
 xcodebuild build-for-testing \
+    ${extra_flags[@]+"${extra_flags[@]}"} \
     -project "$REPO_ROOT/$PROJECT_PATH" \
     -scheme "$SCHEME_NAME" \
     -destination "platform=iOS Simulator,id=$UDID" \
@@ -434,6 +443,9 @@ case "$MODE" in
             *) expected_mode="b25" ;;
         esac
         run_case "single" "$class_name" 1 0 "$SINGLE_TEST" "$expected_mode" || exit $?
+        ;;
+    camera-lab)
+        run_case camera-lab CamCardSimulatedCameraTests 4 0 "" camera-lab || failed=$?
         ;;
     proof)
         xcrun simctl io "$UDID" recordVideo --codec=h264 "$ROUND_DIR/continuity.mp4" > "$ROUND_DIR/video.log" 2>&1 &

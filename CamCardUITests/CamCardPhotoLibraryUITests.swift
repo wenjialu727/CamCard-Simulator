@@ -278,3 +278,87 @@ final class CamCardContinuityUITests: CamCardUITestCase {
         attachScreenshot("t18-tag-after-relaunch")
     }
 }
+
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+final class CamCardSimulatedCameraTests: CamCardUITestCase {
+    override var extraLaunchArguments: [String] { ["-CamCardUITestSimulatedCamera"] }
+
+    private func enter() {
+        tapWhenReady("library.addButton")
+        tapWhenReady("library.addScan")
+        XCTAssertTrue(waitFor("lab.simulation"))
+    }
+
+    private func assertEmptyAfterExit() {
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        relaunch()
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        XCTAssertEqual(app.cells.count, 0)
+    }
+
+    func testAllowRetakeAndRealVision() {
+        enter()
+        tapWhenReady("lab.allow")
+        XCTAssertTrue(waitFor("capture.shutterButton"))
+        attachScreenshot("lab-preview")
+        tapWhenReady("capture.shutterButton")
+        XCTAssertTrue(waitFor("capture.confirmButton"))
+        attachScreenshot("lab-captured")
+        tapWhenReady("capture.retakeButton")
+        XCTAssertTrue(waitFor("capture.shutterButton"))
+        tapWhenReady("capture.shutterButton")
+        tapWhenReady("capture.confirmButton")
+        XCTAssertTrue(waitFor("rectify.detectedQuad", timeout: 90))
+        tapWhenReady("rectify.confirmButton")
+        XCTAssertTrue(waitFor("rectify.startOCRButton", timeout: 90))
+        tapWhenReady("rectify.startOCRButton")
+        XCTAssertTrue(waitFor("ocr.extractButton", timeout: 120))
+        attachScreenshot("lab-vision")
+        tapVisibleNext("ocr.extractButton")
+        XCTAssertTrue(waitFor("extraction.proceedButton", timeout: 60))
+        tapVisibleNext("extraction.proceedButton")
+        XCTAssertTrue(waitFor("verification.saveButton", timeout: 60))
+        XCTAssertEqual(element("verification.field.name.value").value as? String, "沈青禾")
+        attachScreenshot("lab-verify")
+        relaunch()
+        XCTAssertTrue(waitFor("library.emptyScanButton"))
+        XCTAssertEqual(app.cells.count, 0)
+    }
+
+    func testDenyThenSystemPhotoPickerCancel() {
+        enter()
+        tapWhenReady("lab.deny")
+        XCTAssertTrue(waitFor("capture.deniedView"))
+        XCTAssertTrue(waitFor("capture.openSettingsButton"))
+        attachScreenshot("lab-denied")
+        tapWhenReady("capture.usePhotoLibraryButton")
+        XCTAssertTrue(systemCancelButton.waitForExistence(timeout: 30))
+        attachScreenshot("lab-picker")
+        cancelSystemPhotoPicker()
+        tapWhenReady("capture.closeButton")
+        assertEmptyAfterExit()
+    }
+
+    func testInitiallyDeniedRecheckAndCancelPreview() {
+        relaunch(withExtraLaunchArguments: extraLaunchArguments + ["-InitiallyDenied"])
+        enter()
+        XCTAssertTrue(waitFor("capture.deniedView"))
+        XCTAssertFalse(element("lab.allow").exists)
+        tapWhenReady("lab.return")
+        XCTAssertTrue(waitFor("capture.shutterButton"))
+        attachScreenshot("lab-restored")
+        tapWhenReady("capture.previewCancelButton")
+        assertEmptyAfterExit()
+    }
+
+    func testAllowCaptureCancel() {
+        enter()
+        tapWhenReady("lab.allow")
+        tapWhenReady("capture.shutterButton")
+        XCTAssertTrue(waitFor("capture.confirmButton"))
+        attachScreenshot("lab-before-cancel")
+        tapWhenReady("capture.cancelButton")
+        assertEmptyAfterExit()
+    }
+}
+#endif
