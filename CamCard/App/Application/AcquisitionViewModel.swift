@@ -208,10 +208,8 @@ public final class AcquisitionViewModel {
 
     /// 应用退到后台：停止取景，但保留已拍摄待确认的图像。
     public func handleSceneBecameInactive() {
-        if state == .previewing {
-            state = .interrupted
-            onChange?()
-        }
+        // The system may background the app before reporting an interrupted capture.
+        handleSessionInterrupted()
     }
 
     /// 会话被系统中断（来电、其他应用占用）。
@@ -425,4 +423,34 @@ public final class AcquisitionViewModel {
         }
         return (error as NSError).localizedDescription
     }
+}
+
+/// Confined to the camera session queue. A system capture can finish without
+/// a processing callback. Its terminal notification is the commit point.
+struct CameraRequestSlot {
+    typealias Photo = Result<CardImageInput, Error>
+    typealias Completion = (Photo, Int) -> Void
+    private var pending: (id: Int64, generation: Int, receive: Completion, image: Photo?)?
+
+    mutating func begin(id: Int64, generation: Int, receive: @escaping Completion) -> Bool {
+        guard pending == nil else { return false }
+        pending = (id, generation, receive, nil)
+        return true
+    }
+
+    mutating func processed(id: Int64, image: Photo) {
+        guard pending?.id == id, pending?.image == nil else { return }
+        pending?.image = image
+    }
+
+    mutating func finish(id: Int64, error: Error?, missing: Error) -> (() -> Void)? {
+        guard let ticket = pending, ticket.id == id else { return nil }
+        pending = nil
+        let result: Photo
+        if let error { result = .failure(error) }
+        else { result = ticket.image ?? .failure(missing) }
+        return { ticket.receive(result, ticket.generation) }
+    }
+
+    mutating func abandon() { pending = nil }
 }

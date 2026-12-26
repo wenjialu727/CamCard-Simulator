@@ -69,8 +69,7 @@ final class CameraSessionController: NSObject, ObservableObject {
     private let photoOutput = AVCapturePhotoOutput()
     private let queue = DispatchQueue(label: "com.camcard.camera.session")
     private var isConfigured = false
-    private var pendingGeneration = 0
-    private var pendingCompletion: ((Result<CardImageInput, Error>, Int) -> Void)?
+    private var slot = CameraRequestSlot()
     private var observers: [NSObjectProtocol] = []
 
     override init() {
@@ -119,31 +118,26 @@ final class CameraSessionController: NSObject, ObservableObject {
     /// 停止会话并释放摄像头占用。
     func stop() {
         queue.async { [weak self] in
-            guard let self, self.session.isRunning else {
-                return
-            }
-            self.session.stopRunning()
+            guard let self else { return }
+            self.slot.abandon()
+            if self.session.isRunning { self.session.stopRunning() }
         }
     }
 
     /// 拍一张。`generation` 由状态机发放，回调时原样带回用于丢弃迟到结果。
     func capture(generation: Int, completion: @escaping (Result<CardImageInput, Error>, Int) -> Void) {
         queue.async { [weak self] in
-            guard let self, self.isConfigured else {
+            let settings = AVCapturePhotoSettings()
+            guard let self, self.isConfigured, self.session.isRunning,
+                  let connection = self.photoOutput.connection(with: .video),
+                  connection.isEnabled, connection.isActive,
+                  self.slot.begin(id: settings.uniqueID, generation: generation, receive: completion) else {
                 DispatchQueue.main.async {
                     completion(.failure(CameraSessionError.notConfigured), generation)
                 }
                 return
             }
-            guard self.pendingCompletion == nil else {
-                DispatchQueue.main.async {
-                    completion(.failure(CameraSessionError.notConfigured), generation)
-                }
-                return
-            }
-            self.pendingGeneration = generation
-            self.pendingCompletion = completion
-            self.photoOutput.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+            self.photoOutput.capturePhoto(with: settings, delegate: self)
         }
     }
 
@@ -167,6 +161,7 @@ final class CameraSessionController: NSObject, ObservableObject {
         }
         session.addInput(input)
         guard session.canAddOutput(photoOutput) else {
+            session.removeInput(input)
             return false
         }
         session.addOutput(photoOutput)
@@ -182,9 +177,7 @@ extension CameraSessionController: AVCapturePhotoCaptureDelegate {
         didFinishProcessingPhoto photo: AVCapturePhoto,
         error: Error?
     ) {
-        let generation = pendingGeneration
-        let completion = pendingCompletion
-        pendingCompletion = nil
+        let requestID = photo.resolvedSettings.uniqueID
 
         let result: Result<CardImageInput, Error>
         if let error {
@@ -209,8 +202,22 @@ extension CameraSessionController: AVCapturePhotoCaptureDelegate {
             result = .failure(CameraSessionError.noImageData)
         }
 
-        DispatchQueue.main.async {
-            completion?(result, generation)
+        queue.async { [weak self] in
+            self?.slot.processed(id: requestID, image: result)
+        }
+    }
+
+    func photoOutput(
+        _ output: AVCapturePhotoOutput,
+        didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
+        error: Error?
+    ) {
+        let requestID = resolvedSettings.uniqueID
+        queue.async { [weak self] in
+            guard let deliver = self?.slot.finish(
+                id: requestID, error: error, missing: CameraSessionError.noImageData
+            ) else { return }
+            DispatchQueue.main.async { deliver() }
         }
     }
 }
