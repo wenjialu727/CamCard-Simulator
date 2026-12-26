@@ -179,7 +179,8 @@ def main():
 
     expected = B25_EXPECTED if args.expected == "b25" else REGRESSION_EXPECTED
     if args.expected == "journey":
-        expected = ["CamCardJourneyUITests/testSystemPhotoThroughVisionToExportAndRemoval"]
+        expected = ["CamCardJourneyUITests/testSystemPhotoThroughVisionToExportAndRemoval",
+                    "CamCardJourneyUITests/testWholePhotoThroughVisionToExportAndRemoval"]
     if args.classes:
         allowed = set(item.strip() for item in args.classes.split(",") if item.strip())
         expected = [case for case in expected if case.split("/", 1)[0] in allowed]

@@ -5,6 +5,8 @@
 #   bash scripts/b25/run.sh                         # 五组 14 例全部
 #   bash scripts/b25/run.sh --group d               # 只跑写失败组（a/b/c/d/e）
 #   bash scripts/b25/run.sh --test CamCardB25ScanCorrectionUITests/testScanSaveAddsExactlyOneCardWithBothImagesTraceAndRelaunchStable
+#   bash scripts/b25/run.sh --journey               # 系统选图，接受检测结果
+#   bash scripts/b25/run.sh --whole                 # 相同输入，整图继续
 #   bash scripts/b25/run.sh --complete              # 全新设备，同一次编译跑 17 项和 A–E 共 31 项
 #   bash scripts/b25/run.sh --regression            # 同版原 17 项回归（复用同一次编译）
 #   bash scripts/b25/run.sh --release-check         # Release 隔离检查（不含取证与注入）
@@ -27,6 +29,7 @@ REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 
 PYTHON_BIN="${PYTHON:-python3}"
 MODE="all"
+JOURNEY_CASE="testSystemPhotoThroughVisionToExportAndRemoval"
 GROUP=""
 SINGLE_TEST=""
 UDID=""
@@ -44,6 +47,11 @@ while [ $# -gt 0 ]; do
             SINGLE_TEST="$2"
             MODE="test"
             shift 2
+            ;;
+        --whole)
+            MODE="journey"
+            JOURNEY_CASE="testWholePhotoThroughVisionToExportAndRemoval"
+            shift
             ;;
         --journey)
             MODE="journey"
@@ -442,7 +450,7 @@ case "$MODE" in
                 done
             ) &
             monitor=$!
-            run_case journey CamCardJourneyUITests 1 2 "" journey || failed=$?
+            run_case journey CamCardJourneyUITests 1 2 "CamCardJourneyUITests/$JOURNEY_CASE" journey || failed=$?
             kill "$monitor" 2>/dev/null || true
             wait "$monitor" || true
             kill -INT "$rec" 2>/dev/null || true

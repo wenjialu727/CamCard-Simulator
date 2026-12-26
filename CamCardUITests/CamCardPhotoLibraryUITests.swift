@@ -79,6 +79,14 @@ final class CamCardJourneyUITests: CamCardUITestCase {
     }
 
     func testSystemPhotoThroughVisionToExportAndRemoval() {
+        runJourney(keepEntireImage: false)
+    }
+
+    func testWholePhotoThroughVisionToExportAndRemoval() {
+        runJourney(keepEntireImage: true)
+    }
+
+    private func runJourney(keepEntireImage: Bool) {
         XCTAssertTrue(waitFor("library.emptyScanButton"))
         XCTAssertEqual(app.cells.count, 0)
         attachScreenshot("flow-01-empty")
@@ -93,7 +101,13 @@ final class CamCardJourneyUITests: CamCardUITestCase {
         XCTAssertTrue(waitFor("capture.confirmButton", timeout: 60))
         attachScreenshot("flow-03-confirm")
         tapWhenReady("capture.confirmButton")
-        confirmDetectedOrFallback()
+        XCTAssertTrue(waitFor("rectify.fullFrameButton", timeout: 90))
+        attachScreenshot("flow-04-boundary")
+        if keepEntireImage {
+            tapWhenReady("rectify.fullFrameButton")
+        } else {
+            confirmDetectedOrFallback()
+        }
         XCTAssertTrue(waitFor("rectify.startOCRButton", timeout: 90))
         attachScreenshot("flow-04-rectified")
         tapWhenReady("rectify.startOCRButton")
