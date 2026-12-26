@@ -65,12 +65,19 @@ final class CamCardRequiredUITests: CamCardUITestCase {
         attachScreenshot("saved-list")
 
         openFirstCard()
+        if app.frame.height <= 700 { scrollTo("detail.mobile.0") }
         XCTAssertTrue(waitFor("detail.mobile.0"))
+        if app.frame.height <= 700 { scrollTo("detail.mobile.1") }
         XCTAssertTrue(waitFor("detail.mobile.1"))
+        if app.frame.height <= 700 { scrollTo("detail.phone.0") }
         XCTAssertTrue(waitFor("detail.phone.0"))
+        if app.frame.height <= 700 { scrollTo("detail.fax.0") }
         XCTAssertTrue(waitFor("detail.fax.0"))
+        if app.frame.height <= 700 { scrollTo("detail.email.0") }
         XCTAssertTrue(waitFor("detail.email.0"))
+        if app.frame.height <= 700 { scrollTo("detail.email.1") }
         XCTAssertTrue(waitFor("detail.email.1"))
+        if app.frame.height <= 700 { scrollTo("detail.website") }
         XCTAssertTrue(waitFor("detail.website"))
         attachScreenshot("detail-multi")
     }

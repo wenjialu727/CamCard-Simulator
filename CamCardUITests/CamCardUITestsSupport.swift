@@ -80,16 +80,33 @@ class CamCardUITestCase: XCTestCase {
         field.tap()
     }
 
-    func type(_ text: String, into identifier: String) {
+    private func typingTarget(_ identifier: String) -> XCUIElement {
         let field = element(identifier)
+        if identifier.hasPrefix("manual."), app.frame.height <= 700, !field.exists {
+            // A lazy form may not yet expose later rows. Drag above any visible keyboard.
+            let screen = app.frame
+            let anchor = app.coordinate(withNormalizedOffset: .zero)
+            for _ in 0..<6 {
+                if field.exists { break }
+                let kb = app.keyboards.firstMatch
+                let bottom = (kb.exists ? kb.frame.minY : screen.maxY) - screen.minY
+                let start = anchor.withOffset(CGVector(dx: screen.width * 0.78, dy: bottom - 30))
+                let end = anchor.withOffset(CGVector(dx: screen.width * 0.78, dy: 140))
+                start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+            }
+        }
         XCTAssertTrue(field.waitForExistence(timeout: 15), "未出现 \(identifier)")
+        return field
+    }
+
+    func type(_ text: String, into identifier: String) {
+        let field = typingTarget(identifier)
         focusForTyping(field)
         field.typeText(text)
     }
 
     func replaceText(_ text: String, in identifier: String) {
-        let field = element(identifier)
-        XCTAssertTrue(field.waitForExistence(timeout: 15), "未出现 \(identifier)")
+        let field = typingTarget(identifier)
         // 先点击取得键盘焦点，再整段删除；末尾断言防止追加造成静默重复。
         focusForTyping(field)
         let current = (field.value as? String) ?? ""
