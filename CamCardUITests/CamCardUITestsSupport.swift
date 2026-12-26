@@ -55,10 +55,35 @@ class CamCardUITestCase: XCTestCase {
         target.tap()
     }
 
+    // Compact forms can keep a newly inserted row under the software keyboard.
+    // Drag inside the visible form, avoiding the keyboard and navigation bar.
+    private func focusForTyping(_ field: XCUIElement) {
+        let screen = app.frame
+        if screen.height <= 700 {
+            let keyboard = app.keyboards.firstMatch
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            for _ in 0..<5 {
+                let top = screen.minY + 108
+                let bottom = (keyboard.exists ? min(screen.maxY, keyboard.frame.minY) : screen.maxY) - 12
+                let rect = field.frame
+                if rect.isEmpty || bottom - top < 100 { break }
+                let delta = rect.midY > bottom - 20 ? rect.midY - bottom + 64
+                    : (rect.midY < top + 20 ? rect.midY - top - 64 : 0)
+                if delta == 0 { break }
+                let distance = min(abs(delta), min(125, bottom - top - 30))
+                let y = (delta > 0 ? bottom - 10 : top + 10) - screen.minY
+                let start = origin.withOffset(CGVector(dx: screen.width * 0.74, dy: y))
+                let end = start.withOffset(CGVector(dx: 0, dy: delta > 0 ? -distance : distance))
+                start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+            }
+        }
+        field.tap()
+    }
+
     func type(_ text: String, into identifier: String) {
         let field = element(identifier)
         XCTAssertTrue(field.waitForExistence(timeout: 15), "未出现 \(identifier)")
-        field.tap()
+        focusForTyping(field)
         field.typeText(text)
     }
 
@@ -66,7 +91,7 @@ class CamCardUITestCase: XCTestCase {
         let field = element(identifier)
         XCTAssertTrue(field.waitForExistence(timeout: 15), "未出现 \(identifier)")
         // 先点击取得键盘焦点，再整段删除；末尾断言防止追加造成静默重复。
-        field.tap()
+        focusForTyping(field)
         let current = (field.value as? String) ?? ""
         if !current.isEmpty, current != "未识别" {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
