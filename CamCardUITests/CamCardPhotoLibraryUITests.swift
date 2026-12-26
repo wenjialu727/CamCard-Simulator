@@ -125,7 +125,11 @@ final class CamCardJourneyUITests: CamCardUITestCase {
         openLibraryCard(containing: corrected)
         scrollTo("detail.tagField")
         type("复核", into: "detail.tagField")
+        XCTAssertEqual(element("detail.tagField").value as? String, "复核")
+        attachScreenshot("flow-12-input")
         tapWhenReady("detail.addTagButton")
+        // Detail reloads a lazy List after mutation. Look for the row on the reloaded page.
+        scrollTo("detail.tag.复核")
         XCTAssertTrue(waitFor("detail.tag.复核"))
         attachScreenshot("flow-12-tag")
         app.terminate()
