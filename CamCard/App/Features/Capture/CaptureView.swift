@@ -1,5 +1,6 @@
 import AVFoundation
 import Combine
+import ImageIO
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -26,6 +27,7 @@ struct CaptureView: View {
     @StateObject private var screen = CaptureScreenModel()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var settingsUnavailable = false
     @State private var pickerItem: PhotosPickerItem?
     @State private var isPickerPresented = false
 #if DEBUG
@@ -276,7 +278,7 @@ struct CaptureView: View {
                 CameraPreviewView(session: screen.session)
                     .accessibilityIdentifier("capture.preview")
 #endif
-                Text("把名片放进取景框，尽量占满画面")
+                Text(screen.ready ? "把名片放进取景框，尽量占满画面" : "正在启动相机…")
                     .font(.footnote)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
@@ -307,7 +309,9 @@ struct CaptureView: View {
                         .frame(width: 72, height: 72)
                         .contentShape(Circle())
                 }
-                .accessibilityLabel("快门")
+                .disabled(!screen.ready)
+                .opacity(screen.ready ? 1 : 0.45)
+                .accessibilityLabel(screen.ready ? "快门" : "相机启动中")
                 .accessibilityIdentifier("capture.shutterButton")
 
                 Button {
@@ -386,6 +390,13 @@ struct CaptureView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("capture.openSettingsButton")
+                if settingsUnavailable {
+                    Text("无法打开设置。请在系统设置的「隐私与安全性」中选择「相机」，允许本应用访问。")
+                        .font(.footnote)
+                        .accessibilityIdentifier("capture.settingsUnavailable")
+                }
+                Button("重新检查权限") { screen.recheckPermission() }
+                    .accessibilityIdentifier("capture.recheckPermission")
             }
 
             Button("改用相册导入") {
@@ -450,10 +461,14 @@ struct CaptureView: View {
     }
 
     private func openSystemSettings() {
+        settingsUnavailable = false
         guard let url = URL(string: UIApplication.openSettingsURLString) else {
+            settingsUnavailable = true
             return
         }
-        UIApplication.shared.open(url)
+        UIApplication.shared.open(url, options: [:]) { opened in
+            settingsUnavailable = !opened
+        }
     }
 
 #if DEBUG
@@ -549,6 +564,8 @@ final class CaptureScreenModel: ObservableObject {
 
     @Published private(set) var state: AcquisitionState = .idle
 
+    @Published private(set) var ready = false
+    private var inactive = false
     let controller = CameraSessionController()
 
     private let model: AcquisitionViewModel
@@ -584,7 +601,14 @@ final class CaptureScreenModel: ObservableObject {
             self?.model.handleSessionInterrupted()
         }
         controller.onInterruptionEnded = { [weak self] in
-            self?.model.handleInterruptionEnded()
+            guard let self, !self.inactive else { return }
+            self.model.handleInterruptionEnded()
+        }
+        controller.onFailure = { [weak self] message in
+            self?.model.handleSessionFailure(message)
+        }
+        controller.onReady = { [weak self] in
+            self?.ready = true
         }
         publish()
     }
@@ -592,12 +616,20 @@ final class CaptureScreenModel: ObservableObject {
     private func publish() {
         state = model.state
 #if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
-        if cameraFixture != nil { return }
+        if cameraFixture != nil { ready = true; return }
 #endif
         switch model.state {
-        case .previewing, .capturing:
-            controller.start()
+        case .previewing:
+            ready = false
+            if inactive {
+                model.handleSessionInterrupted()
+            } else {
+                controller.start()
+            }
+        case .capturing:
+            break
         default:
+            ready = false
             controller.stop()
         }
     }
@@ -606,11 +638,17 @@ final class CaptureScreenModel: ObservableObject {
         model.startCamera()
     }
 
+    func recheckPermission() {
+        model.recheckPermission()
+    }
+
     func sceneBecameActive() {
+        inactive = false
         model.handleSceneBecameActive()
     }
 
     func sceneBecameInactive() {
+        inactive = true
         model.handleSceneBecameInactive()
     }
 
@@ -619,7 +657,7 @@ final class CaptureScreenModel: ObservableObject {
     }
 
     func shutter() {
-        guard let generation = model.capturePressed() else {
+        guard ready, let generation = model.capturePressed() else {
             return
         }
 #if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
@@ -669,6 +707,7 @@ final class CaptureScreenModel: ObservableObject {
     }
 
     func releaseResources() {
+        model.cancel()
         controller.stop()
     }
 }
@@ -679,13 +718,26 @@ struct CapturedImageView: View {
     let input: CardImageInput
 
     @State private var image: UIImage?
+    @State private var light: PhotoLightRange?
+    @State private var unreadable = false
 
     var body: some View {
-        Group {
+        VStack(spacing: 6) {
             if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
+                Image(uiImage: image).resizable().scaledToFit()
+                if let light {
+                    if light.dark {
+                        Label("画面过暗，请检查镜头遮挡或移到亮处重拍。", systemImage: "sun.max")
+                            .font(.footnote.weight(.medium))
+                            .accessibilityIdentifier("capture.darkWarning")
+                    }
+                    Text("照片灰度 \(light.low)–\(light.high) / 255 · 缩略采样")
+                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("capture.lightRange")
+                }
+            } else if unreadable {
+                ContentUnavailableView("图片无法解码", systemImage: "photo.badge.exclamationmark",
+                                       description: Text("请重拍或取消后换一张图片。"))
             } else {
                 ZStack {
                     Color.secondary.opacity(0.08)
@@ -695,12 +747,42 @@ struct CapturedImageView: View {
         }
         .frame(maxWidth: .infinity)
         .task(id: input.id) {
+            image = nil
+            light = nil
+            unreadable = false
             let data = input.originalData
-            let decoded = await Task.detached(priority: .userInitiated) {
-                UIImage(data: data)
+            let camera = input.source == .camera
+            let (decoded, sample) = await Task.detached(priority: .userInitiated) {
+                (UIImage(data: data), camera ? Self.measure(data) : nil)
             }.value
+            guard !Task.isCancelled else { return }
             image = decoded
+            light = sample
+            unreadable = decoded == nil
         }
+    }
+
+    /// Decode a bounded derivative of the encoded still, independently of the preview layer.
+    nonisolated private static func measure(_ data: Data) -> PhotoLightRange? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 96,
+            kCGImageSourceCreateThumbnailWithTransform: true
+        ]
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        else { return nil }
+        let w = image.width, h = image.height
+        guard w > 0, h > 0, w <= 96, h <= 96 else { return nil }
+        var pixels = [UInt8](repeating: 0, count: w * h)
+        let ok = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: w, height: h,
+                bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        return ok ? PhotoLightRange(pixels) : nil
     }
 }
 

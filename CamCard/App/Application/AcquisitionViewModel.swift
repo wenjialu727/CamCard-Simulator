@@ -124,7 +124,7 @@ public final class AcquisitionViewModel {
     private var captureGeneration = 0
     private var photoGeneration = 0
     private var isPhotoImportPending = false
-    private var isRequestingPermission = false
+    private var permissionGeneration = 0
 
     public init(
         permission: CameraPermissionProviding,
@@ -176,6 +176,11 @@ public final class AcquisitionViewModel {
 
     /// 用户从系统设置返回后重新检查（也可由「重试」按钮调用）。
     public func recheckPermission() {
+        guard !isPhotoImportPending else { return }
+        switch state {
+        case .capturing, .captured, .handedOff, .requestingPermission: return
+        default: break
+        }
         guard availability.isCameraAvailable else {
             state = .cameraUnavailable
             onChange?()
@@ -229,10 +234,8 @@ public final class AcquisitionViewModel {
     }
 
     private func requestPermission() {
-        guard !isRequestingPermission else {
-            return
-        }
-        isRequestingPermission = true
+        permissionGeneration += 1
+        let ticket = permissionGeneration
         state = .requestingPermission
         onChange?()
 
@@ -244,7 +247,7 @@ public final class AcquisitionViewModel {
                 guard let self else {
                     return
                 }
-                self.isRequestingPermission = false
+                guard self.state == .requestingPermission, self.permissionGeneration == ticket else { return }
                 self.applyPermissionResult(status)
             }
         }
@@ -277,6 +280,14 @@ public final class AcquisitionViewModel {
     }
 
     // MARK: 拍摄
+
+    /// Session failures never replace a photo or revive a closed screen.
+    public func handleSessionFailure(_ message: String) {
+        guard state == .previewing || state == .capturing else { return }
+        captureGeneration += 1
+        state = .failed(.captureFailed(message: message))
+        onChange?()
+    }
 
     /// 快门：返回本次捕获的序号，适配器必须在回调时原样带回。
     @discardableResult
@@ -355,7 +366,7 @@ public final class AcquisitionViewModel {
 
     /// 选择器结果：只接受最新一次请求的回调。
     public func handlePhotoImport(_ result: Result<PhotoImportPayload, Error>, generation: Int) {
-        guard generation == photoGeneration else {
+        guard isPhotoImportPending, generation == photoGeneration else {
             return
         }
         isPhotoImportPending = false
@@ -399,6 +410,7 @@ public final class AcquisitionViewModel {
 
     /// 取消：丢弃临时数据，回到空闲；不写盘、不留草稿。
     public func cancel() {
+        permissionGeneration += 1
         captureGeneration += 1
         photoGeneration += 1
         isPhotoImportPending = false
@@ -453,4 +465,17 @@ struct CameraRequestSlot {
     }
 
     mutating func abandon() { pending = nil }
+}
+
+/// Range of an 8-bit monochrome thumbnail. Not an exposure or OCR confidence estimate.
+struct PhotoLightRange: Equatable {
+    let low: UInt8
+    let high: UInt8
+    var dark: Bool { high < 32 }
+
+    init?(_ samples: [UInt8]) {
+        guard let minimum = samples.min(), let maximum = samples.max() else { return nil }
+        low = minimum
+        high = maximum
+    }
 }

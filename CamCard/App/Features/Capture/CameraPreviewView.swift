@@ -13,10 +13,6 @@ final class CameraPreviewUIView: UIView {
         layer as! AVCaptureVideoPreviewLayer
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        previewLayer.frame = bounds
-    }
 }
 
 struct CameraPreviewView: UIViewRepresentable {

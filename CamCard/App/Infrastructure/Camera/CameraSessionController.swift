@@ -38,7 +38,7 @@ struct SystemCameraAvailability: CameraAvailabilityProviding {
     }
 }
 
-/// 相机会话错误：只有两个可区分分支。
+/// 相机会话错误。
 enum CameraSessionError: LocalizedError {
 
     case notConfigured
@@ -70,57 +70,74 @@ final class CameraSessionController: NSObject, ObservableObject {
     private let queue = DispatchQueue(label: "com.camcard.camera.session")
     private var isConfigured = false
     private var slot = CameraRequestSlot()
+    // Accessed only by the main queue. Each subscription captures its own lifetime.
+    private var epoch = 0
     private var observers: [NSObjectProtocol] = []
+    private var endedObserver: NSObjectProtocol?
+    var onFailure: ((String) -> Void)?
+    var onReady: (() -> Void)?
 
     override init() {
         super.init()
-        let center = NotificationCenter.default
-        observers.append(
-            center.addObserver(
-                forName: .AVCaptureSessionWasInterrupted,
-                object: session,
-                queue: .main
-            ) { [weak self] _ in
-                self?.onInterrupted?()
-            }
-        )
-        observers.append(
-            center.addObserver(
-                forName: .AVCaptureSessionInterruptionEnded,
-                object: session,
-                queue: .main
-            ) { [weak self] _ in
-                self?.onInterruptionEnded?()
-            }
-        )
+        endedObserver = NotificationCenter.default.addObserver(
+            forName: .AVCaptureSessionInterruptionEnded, object: session, queue: nil
+        ) { [weak self] _ in
+            DispatchQueue.main.async { self?.onInterruptionEnded?() }
+        }
     }
 
     deinit {
         observers.forEach(NotificationCenter.default.removeObserver)
+        if let endedObserver { NotificationCenter.default.removeObserver(endedObserver) }
     }
 
-    /// 启动会话（离开界面必须调用 `stop()`）。
+    private func invalidateEvents() {
+        epoch += 1
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers.removeAll()
+    }
+
     func start() {
+        invalidateEvents()
+        let ticket = epoch
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(
+            forName: .AVCaptureSessionWasInterrupted, object: session, queue: nil
+        ) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self, self.epoch == ticket else { return }
+                self.onInterrupted?()
+            }
+        })
+        observers.append(center.addObserver(
+            forName: .AVCaptureSessionRuntimeError, object: session, queue: nil
+        ) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self, self.epoch == ticket else { return }
+                self.onFailure?("相机会话异常，请重试或改用相册。")
+            }
+        })
         queue.async { [weak self] in
-            guard let self else {
-                return
+            guard let self else { return }
+            let configured = self.configureIfNeeded()
+            if configured && !self.session.isRunning { self.session.startRunning() }
+            let ready = configured && self.session.isRunning
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.epoch == ticket else { return }
+                if ready {
+                    self.onReady?()
+                } else {
+                    self.onFailure?(configured ? "相机启动失败，请关闭占用相机的应用后重试。" : "无法配置相机，请检查权限或改用相册。")
+                }
             }
-            guard self.configureIfNeeded() else {
-                return
-            }
-            guard !self.session.isRunning else {
-                return
-            }
-            self.session.startRunning()
         }
     }
 
-    /// 停止会话并释放摄像头占用。
     func stop() {
-        queue.async { [weak self] in
-            guard let self else { return }
-            self.slot.abandon()
-            if self.session.isRunning { self.session.stopRunning() }
+        invalidateEvents()
+        queue.async { [self] in
+            slot.abandon()
+            if session.isRunning { session.stopRunning() }
         }
     }
 
