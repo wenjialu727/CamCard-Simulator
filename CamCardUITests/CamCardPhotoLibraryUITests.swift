@@ -137,8 +137,9 @@ fileprivate extension CamCardUITestCase {
         attachScreenshot("flow-08-before-save")
         tapWhenReady("verification.saveButton")
         XCTAssertTrue(waitFor("library.addButton", timeout: 120))
-        XCTAssertEqual(app.cells.count, 1)
+        // The toolbar exists during the asynchronous reload. Wait for the saved row before counting.
         XCTAssertTrue(libraryCell(containing: corrected).waitForExistence(timeout: 12))
+        XCTAssertEqual(app.cells.count, 1)
         attachScreenshot("flow-09-library")
         openLibraryCard(containing: corrected)
         assertBothImagesSwitchable(screenshotPrefix: "flow-10-images")
@@ -166,6 +167,7 @@ fileprivate extension CamCardUITestCase {
         app.launchArguments += ["-CamCardUITestSnapshotOnLaunch", "reopened"]
         app.launch()
         XCTAssertTrue(waitFor("library.addButton"))
+        XCTAssertTrue(libraryCell(containing: corrected).waitForExistence(timeout: 12))
         XCTAssertEqual(app.cells.count, 1)
         attachScreenshot("flow-14-reopened")
         openLibraryCard(containing: corrected)
