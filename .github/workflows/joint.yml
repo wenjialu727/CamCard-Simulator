@@ -2,10 +2,14 @@ name: Joint acceptance
 on:
   workflow_dispatch:
     inputs:
+      host:
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-15-intel]
       jobs:
         type: choice
         default: full
-        options: [full, supplement, regression, all, proof, camera-lab, journey, vision, device, a, b, c, d, e]
+        options: [full, supplement, regression, all, proof, camera-lab, journey, vision, device, a, b, c, d, e, cde, de]
       focus:
         type: choice
         default: any
@@ -15,8 +19,8 @@ permissions:
 jobs:
   check:
     if: github.event.repository.private == false
-    runs-on: macos-15
-    timeout-minutes: 40
+    runs-on: ${{ inputs.host == 'macos-15-intel' && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: 95
     strategy:
       fail-fast: false
       matrix:
@@ -54,7 +58,7 @@ jobs:
             supplement)
               if [ "$FOCUS" != any ]; then export CHECK_METHOD="$FOCUS"; fi
               bash scripts/b25/run.sh --supplement ;;
-            all|a|b|c|d|e) bash scripts/b25/run.sh --group "$SCOPE" ;;
+            all|a|b|c|d|e|cde|de) bash scripts/b25/run.sh --group "$SCOPE" ;;
             regression|camera-lab|proof|journey) bash scripts/b25/run.sh "--$SCOPE" ;;
             *) exit 2 ;;
           esac
