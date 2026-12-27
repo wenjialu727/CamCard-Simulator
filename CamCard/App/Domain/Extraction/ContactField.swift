@@ -1,5 +1,13 @@
 import Foundation
 
+enum ContactHost {
+    static func canonical(_ text: String) -> String? {
+        let url = text.contains("://") ? text : "https://" + text
+        guard let host = URLComponents(string: url)?.host?.lowercased(), !host.isEmpty else { return nil }
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+}
+
 /// 课程 §七.5 的 12 个可抽取字段。声明顺序即结果与界面的固定顺序。
 public enum ContactFieldKey: String, Codable, Equatable, CaseIterable {
 
@@ -253,7 +261,7 @@ public struct NormalizedTextLine: Codable, Equatable {
 public struct ContactExtraction: Codable, Equatable {
 
     /// 规则版本冻结在结果里，便于报告绑定口径。
-    public static let currentRuleVersion = "b26-rules-1"
+    public static let currentRuleVersion = "b33-rules-1"
 
     public let sessionID: UUID
     public let ruleVersion: String

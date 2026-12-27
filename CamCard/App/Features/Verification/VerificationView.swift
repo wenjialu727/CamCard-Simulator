@@ -310,14 +310,16 @@ struct VerificationView: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(flags.indices, id: \.self) { index in
                 let flag = flags[index]
+                let advisory = flag.kind == .ambiguity && extraction.field(key).ambiguities == [.unlabeledGuess]
+                    && flags.count == 1
                 Label {
                     Text(flag.accessibilityDescription)
                         .font(.caption)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: flag.isResolved ? "checkmark.circle" : "exclamationmark.triangle")
+                    Image(systemName: flag.isResolved ? "checkmark.circle" : (advisory ? "info.circle" : "exclamationmark.triangle"))
                 }
-                .foregroundStyle(flag.isResolved ? Color.secondary : Color.orange)
+                .foregroundStyle(flag.isResolved || advisory ? Color.secondary : Color.orange)
                 .accessibilityLabel(flag.accessibilityDescription)
                 .accessibilityIdentifier("verification.flag.\(key.rawValue).\(index)")
             }

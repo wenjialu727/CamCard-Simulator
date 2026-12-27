@@ -1,0 +1,67 @@
+name: Joint acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        type: choice
+        default: full
+        options: [full, supplement, regression, all, proof, camera-lab, journey, vision, device, a, b, c, d, e]
+      focus:
+        type: choice
+        default: any
+        options: [any, testDeniedFullLibraryStillAllowsExplicitSelection, testInterruptionRejectsDelayedFrame, testFrameToPersistentCardAndRemoval]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.jobs == 'full' && '["supplement","regression","all","journey","vision","device","camera-lab","proof"]' || format('["{0}"]', inputs.jobs)) }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      CHECK_DEVICE: iPhone 16 Pro
+      CHECK_STYLE: light
+      SCOPE: ${{ matrix.target }}
+      FOCUS: ${{ inputs.focus }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build and check
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD:CamCard HEAD:CamCard.xcodeproj HEAD:CamCardUITests
+          xcodebuild -version
+          . scripts/toolchain.env
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          case "$SCOPE" in
+            vision) bash scripts/b33/compare.sh ;;
+            device)
+              bash scripts/b25/run.sh --release-check
+              bash scripts/dump-permissions.sh "$(find build/b25 -path '*/Products/Release-iphonesimulator/CamCard.app' -print -quit)" Release
+              xcodebuild -quiet -project "$PROJECT_PATH" -scheme "$SCHEME_NAME" -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/native" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build
+              app="$RUNNER_TEMP/native/Build/Products/Release-iphoneos/$PRODUCT_NAME.app"
+              bash scripts/dump-permissions.sh "$app" Release
+              test "$(xcrun lipo -archs "$app/$PRODUCT_NAME")" = arm64
+              strings "$app/$PRODUCT_NAME" > "$RUNNER_TEMP/release.txt"
+              if grep -E 'CamCardUITest|lab\.preview|HoldFirstFrame|lab\.deniedLibrary|lab\.inFlight|lab\.returned|CAMCARD_CAMERA_TEST|b25\.inject' "$RUNNER_TEMP/release.txt"; then exit 1; fi
+              echo "Native arm64 Release clear" ;;
+            supplement)
+              if [ "$FOCUS" != any ]; then export CHECK_METHOD="$FOCUS"; fi
+              bash scripts/b25/run.sh --supplement ;;
+            all|a|b|c|d|e) bash scripts/b25/run.sh --group "$SCOPE" ;;
+            regression|camera-lab|proof|journey) bash scripts/b25/run.sh "--$SCOPE" ;;
+            *) exit 2 ;;
+          esac
+      - name: Inspect results
+        if: always() && matrix.target != 'device' && matrix.target != 'vision'
+        run: |
+          set -euo pipefail
+          find build/b25 -name '*.log' -exec grep -H 'error:' {} + | head -30 || true
+          bash scripts/dump-permissions.sh "$(find build/b25 -path '*/Products/Debug-iphonesimulator/CamCard.app' -print -quit)" Debug
+          python3 scripts/b34/inspect_run.py

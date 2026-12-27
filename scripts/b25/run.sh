@@ -36,6 +36,10 @@ UDID=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --supplement)
+            MODE="supplement"
+            shift
+            ;;
         --camera-lab)
             MODE="camera-lab"
             shift
@@ -107,8 +111,14 @@ while [ -e "$ROUND_DIR" ]; do
 done
 mkdir -p "$ROUND_DIR"
 
-GIT_SHA="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo 未知)"
-GIT_DIRTY="$(git -C "$REPO_ROOT" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+# A downloaded project may sit inside an unrelated checkout. Only trust its own Git metadata.
+if [[ -d "$REPO_ROOT/.git" || -f "$REPO_ROOT/.git" ]]; then
+    GIT_SHA="$(git -C "$REPO_ROOT" rev-parse --verify HEAD 2>/dev/null || echo 未知)"
+    GIT_DIRTY="$(git -C "$REPO_ROOT" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+else
+    GIT_SHA="无本地 Git 历史，提交版本见交付包 DELIVERY.json"
+    GIT_DIRTY="不适用"
+fi
 {
     echo "模式=$MODE"
     echo "分组=${GROUP:-全部}"
@@ -143,7 +153,7 @@ if [ "$MODE" = "release" ]; then
     fi
     strings "$RELEASE_BIN" > "$RELEASE_DIR/strings.txt"
     nm "$RELEASE_BIN" >> "$RELEASE_DIR/strings.txt"
-    if grep -E 'CamCardUITest|UITestCameraSource|lab.simulation|UITestB25|B25 注入|UITest(VCardExportEvidence|B22CardFixture|OCRFixture)' "$RELEASE_DIR/strings.txt" > "$RELEASE_DIR/release-hits.txt"; then
+    if grep -E 'CamCardUITest|UITestCameraSource|lab.simulation|lab.deniedLibrary|HoldFirstFrame|lab.inFlight|lab.returned|UITestB25|B25 注入|UITest(VCardExportEvidence|B22CardFixture|OCRFixture)' "$RELEASE_DIR/strings.txt" > "$RELEASE_DIR/release-hits.txt"; then
         echo "错误：Release 二进制含 UI 测试入口或注入符号，见 $RELEASE_DIR/release-hits.txt" >&2
         exit 24
     fi
@@ -154,7 +164,7 @@ fi
 
 # PhotosPicker 必须使用新模拟器。只清理由本进程创建的设备。
 photos=0
-if [ "$MODE" = camera-lab ] || [ "$MODE" = proof ] || [ "$MODE" = journey ] || [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
+if [ "$MODE" = supplement ] || [ "$MODE" = camera-lab ] || [ "$MODE" = proof ] || [ "$MODE" = journey ] || [ "$MODE" = complete ] || [ "$MODE" = regression ] || [ -n "${CHECK_DEVICE:-}" ] || [[ "$SINGLE_TEST" == CamCardPhotoLibraryUITests/* ]]; then
     [ -z "$UDID" ] || { echo "相册回归拒绝复用已有设备" >&2; exit 2; }
     DEVICE_NAME="CamCard-B25-Photos-$$"
     RUNTIME_ID="com.apple.CoreSimulator.SimRuntime.$(cc_simulator_runtime_token "$SIM_RUNTIME")"
@@ -215,7 +225,7 @@ BUILD_DIR="$ROUND_DIR/build"
 mkdir -p "$BUILD_DIR"
 set +e
 extra_flags=()
-if [ "$MODE" = camera-lab ]; then
+if [ "$MODE" = supplement ] || [ "$MODE" = camera-lab ]; then
     extra_flags=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) DEBUG CAMCARD_CAMERA_TEST')
 fi
 xcodebuild build-for-testing \
@@ -443,6 +453,24 @@ case "$MODE" in
             *) expected_mode="b25" ;;
         esac
         run_case "single" "$class_name" 1 0 "$SINGLE_TEST" "$expected_mode" || exit $?
+        ;;
+    supplement)
+        # Only a disposable, newly created device is used for this system privacy change.
+        [ "$photos" = 1 ] && [ -n "$UDID" ] || exit 7
+        xcrun simctl install "$UDID" "$BUILD_DIR/DerivedData/Build/Products/Debug-iphonesimulator/$PRODUCT_NAME.app"
+        xcrun simctl privacy "$UDID" deny photos "$BUNDLE_ID"
+        for method in testDeniedFullLibraryStillAllowsExplicitSelection testInterruptionRejectsDelayedFrame testFrameToPersistentCardAndRemoval; do
+            if [ -n "${CHECK_METHOD:-}" ] && [ "$CHECK_METHOD" != "$method" ]; then continue; fi
+            matched=1
+            run_case "$method" CamCardSupplementTests 1 0 "CamCardSupplementTests/$method" supplement || failed=$?
+        done
+        [ "${matched:-0}" = 1 ] || exit 2
+        if [ -z "${CHECK_METHOD:-}" ] || [ "$CHECK_METHOD" = testFrameToPersistentCardAndRemoval ]; then
+            container="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)"
+            export_dir="$container/Library/Application Support/CamCardUITests/B22ExportEvidence"
+            mkdir -p "$ROUND_DIR/vcf"
+            cp "$export_dir/shared.vcf" "$export_dir/manifest.json" "$ROUND_DIR/vcf/"
+        fi
         ;;
     camera-lab)
         run_case camera-lab CamCardSimulatedCameraTests 4 0 "" camera-lab || failed=$?

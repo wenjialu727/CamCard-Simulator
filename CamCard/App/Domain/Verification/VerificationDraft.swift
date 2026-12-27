@@ -143,7 +143,7 @@ public struct VerificationDraft: Equatable {
                 values: field.values.map { FieldValue.recognized($0.text) },
                 rawValues: field.values.map(\.text),
                 sourceLineIndices: field.sourceLineIndices,
-                flags: VerificationFlagBuilder.flags(for: field)
+                flags: VerificationFlagBuilder.flags(for: field) + VerificationFlagBuilder.crossChecks(key, extraction)
             )
         }
     }
@@ -317,6 +317,24 @@ enum VerificationFlagBuilder {
 
     /// 仅用于界面提示的展示阈值；S06 的误报/漏报仍按验收口径在冻结验证集上单独实测。
     static let lowConfidenceThreshold = 0.60
+
+    static func crossChecks(_ key: ContactFieldKey, _ data: ContactExtraction) -> [FieldReviewFlag] {
+        let mail = data.field(.email)
+        if key == .name, data.texts(.name).isEmpty, !data.texts(.company).isEmpty,
+           !data.texts(.jobTitle).isEmpty, !mail.values.isEmpty {
+            return [FieldReviewFlag(kind: .ambiguity, reason: "已读到公司、职位和邮箱，请对照原图检查是否漏读姓名",
+                                    lineIndices: data.field(.jobTitle).sourceLineIndices)]
+        }
+        guard key == .website, let address = data.texts(.website).first,
+              let host = ContactHost.canonical(address) else { return [] }
+        let domains = mail.values.compactMap { $0.text.lowercased().split(separator: "@").last.map(String.init) }
+        guard !domains.contains(host), domains.contains(where: { domain in
+            domain.count == host.count && domain.split(separator: ".").dropFirst().elementsEqual(host.split(separator: ".").dropFirst())
+                && zip(domain, host).filter { $0 != $1 }.count == 1
+        }) else { return [] }
+        return [FieldReviewFlag(kind: .ambiguity, reason: "网址与邮箱域名相差一个字符，请对照原图核对",
+                                lineIndices: data.field(.website).sourceLineIndices + mail.sourceLineIndices)]
+    }
 
     static func flags(for field: ExtractedField) -> [FieldReviewFlag] {
         var flags: [FieldReviewFlag] = []

@@ -1011,6 +1011,23 @@ private final class ExtractionBuilder {
         }
 
         if (values[.company] ?? []).isEmpty {
+            // 姓名已单独落位时，允许两个独立渠道为无后缀机构名作证。
+            if !(values[.name] ?? []).isEmpty, !titleLines.isEmpty,
+               let label = sharedOrganizationLabel() {
+                let matches = identitySegments.indices.filter { i in
+                    let part = identitySegments[i]
+                    let words = part.span.workingText.split(whereSeparator: { $0.isWhitespace })
+                    return !usedSegments.contains(i) && !part.excludedCompany
+                        && part.titleScore < IdentityRules.titleThreshold
+                        && words.count >= 2 && words.allSatisfy {
+                            $0.first?.isUppercase == true && $0.allSatisfy { $0.isASCII && $0.isLetter }
+                        } && compactIdentity(part.span.workingText) == label
+                }
+                if matches.count == 1, let i = matches.first {
+                    identitySegments[i].companyScore = max(identitySegments[i].companyScore, IdentityRules.companyThreshold)
+                    identitySegments[i].companyReasons.append("company.independentHosts")
+                }
+            }
             if let merged = mergedCompanyCandidate() {
                 values[.company] = [merged.value]
                 usedSegments.formUnion(merged.indices)
@@ -1725,6 +1742,19 @@ private final class ExtractionBuilder {
     }
 
     // MARK: 邮箱提示与品牌包含
+
+    private func sharedOrganizationLabel() -> String? {
+        let emailHosts = Set((values[.email] ?? []).compactMap { email -> String? in
+            let parts = email.text.lowercased().split(separator: "@")
+            return parts.count == 2 ? String(parts[1]) : nil
+        })
+        guard emailHosts.count == 1, let host = emailHosts.first,
+              let label = host.split(separator: ".").first.map(String.init),
+              label.count >= 6, emailDomainLabels.contains(label),
+              let site = values[.website]?.first?.text,
+              ContactHost.canonical(site) == host else { return nil }
+        return label
+    }
 
     private func collectEmailHints() {
         for source in sourceLines {
@@ -2500,8 +2530,26 @@ private final class ExtractionBuilder {
         return end < characters.count ? end : nil
     }
 
+    // 页脚只容许两枚重复的小写装饰字，且要求同列、等序的邮箱与网址。
+    private func decoratedFooter(_ source: SourceLine) -> ValueSpan? {
+        guard let i = sourceLines.firstIndex(where: { $0.line.index == source.line.index }), i >= 2,
+              let end = source.working.firstIndex(where: { $0.isWhitespace }) else { return nil }
+        let prefix = source.working[..<end]
+        guard prefix.count == 2, prefix.first == prefix.last, let glyph = prefix.first,
+              glyph.isLowercase, ExtractionRules.addressDecorationFillers.contains(glyph),
+              let span = makeSpan(source, start: prefix.count, end: source.working.count),
+              isIsolatedCityLine(span.workingText, line: source.line) else { return nil }
+        let mail = sourceLines[i - 2], site = sourceLines[i - 1]
+        guard !emailRanges(in: mail.working).isEmpty, !websiteRanges(in: site.working).isEmpty,
+              !site.working.contains("@"), let a = mail.line.boundingBox, let b = site.line.boundingBox,
+              let c = source.line.boundingBox, abs(a.x - c.x) <= 0.055, abs(b.x - c.x) <= 0.055,
+              a.y < b.y, b.y < c.y, b.y - a.y <= 0.16, c.y - b.y <= 0.16 else { return nil }
+        return span
+    }
+
     /// B23：未标注行的地址候选。先去伪影后判强地址，再退回整行强地址，最后才考虑孤立城市。
     private func unlabeledAddressSpan(_ source: SourceLine) -> ValueSpan? {
+        if let span = decoratedFooter(source) { return span }
         let fullEnd = source.working.count
         if let start = leadingDecorationEnd(in: source.working),
            let span = makeSpan(source, start: start, end: fullEnd),

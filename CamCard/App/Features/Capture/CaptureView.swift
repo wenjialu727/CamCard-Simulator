@@ -2,6 +2,9 @@ import AVFoundation
 import Combine
 import ImageIO
 import PhotosUI
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+import Photos
+#endif
 import SwiftUI
 import UIKit
 
@@ -43,6 +46,15 @@ struct CaptureView: View {
                         Text("模拟相机 · 合成图 · 非系统授权")
                             .font(.caption.bold())
                             .accessibilityIdentifier("lab.simulation")
+                        if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .denied {
+                            Text("系统已拒绝全库访问").font(.caption).accessibilityIdentifier("lab.deniedLibrary")
+                        }
+                        if fixture.holdFirst && screen.state == .capturing {
+                            Text("等待测试帧").accessibilityIdentifier("lab.inFlight")
+                        }
+                        if screen.returnedFrame {
+                            Text("已交回上次测试帧").accessibilityIdentifier("lab.returned")
+                        }
                         if screen.state == .requestingPermission {
                             HStack {
                                 Button("模拟允许") { fixture.respond(.authorized) }
@@ -571,6 +583,8 @@ final class CaptureScreenModel: ObservableObject {
     private let model: AcquisitionViewModel
 #if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
     let cameraFixture: UITestCameraSource?
+    @Published private(set) var returnedFrame = false
+    private var heldFrame: (() -> Void)?
 #endif
 
     var session: AVCaptureSession {
@@ -645,6 +659,13 @@ final class CaptureScreenModel: ObservableObject {
     func sceneBecameActive() {
         inactive = false
         model.handleSceneBecameActive()
+#if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
+        if let finish = heldFrame {
+            heldFrame = nil
+            finish()
+            returnedFrame = true
+        }
+#endif
     }
 
     func sceneBecameInactive() {
@@ -663,6 +684,12 @@ final class CaptureScreenModel: ObservableObject {
 #if DEBUG && targetEnvironment(simulator) && CAMCARD_CAMERA_TEST
         if let source = cameraFixture {
             let result = Result { try source.frame() }
+            if source.holdFirst && !returnedFrame {
+                heldFrame = { [weak self] in
+                    self?.model.handleCaptureResult(result, generation: generation)
+                }
+                return
+            }
             DispatchQueue.main.async { [weak self] in
                 self?.model.handleCaptureResult(result, generation: generation)
             }
@@ -828,6 +855,7 @@ enum UITestCardFixture {
 /// cannot run in an ordinary Debug build or on a physical device.
 final class UITestCameraSource: CameraPermissionProviding, CameraAvailabilityProviding {
     let isCameraAvailable = true
+    let holdFirst = ProcessInfo.processInfo.arguments.contains("-HoldFirstFrame")
     private(set) var status: CameraPermissionStatus
     private var pending: ((CameraPermissionStatus) -> Void)?
     private let data: Data

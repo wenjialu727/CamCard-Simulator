@@ -168,7 +168,7 @@ def main():
     parser = argparse.ArgumentParser(description="B25 测试结果硬门禁")
     parser.add_argument("--tests", required=True, help="xcresulttool get test-results tests 的 JSON")
     parser.add_argument("--summary", default="", help="xcresulttool get test-results summary 的 JSON")
-    parser.add_argument("--expected", choices=["b25", "regression", "journey", "proof", "camera-lab"], default="b25")
+    parser.add_argument("--expected", choices=["b25", "regression", "journey", "proof", "camera-lab", "supplement"], default="b25")
     parser.add_argument("--classes", default="", help="只校验这些测试类的用例（逗号分隔）")
     parser.add_argument("--select", default="", help="只校验这些完整用例（逗号分隔）")
     parser.add_argument("--evidence", default="", help="本轮证据目录（每个测试库一个子目录）")
@@ -178,6 +178,11 @@ def main():
     args = parser.parse_args()
 
     expected = B25_EXPECTED if args.expected == "b25" else REGRESSION_EXPECTED
+    if args.expected == "supplement":
+        expected = ["CamCardSupplementTests/" + name for name in (
+            "testDeniedFullLibraryStillAllowsExplicitSelection", "testInterruptionRejectsDelayedFrame",
+            "testFrameToPersistentCardAndRemoval",
+        )]
     if args.expected == "camera-lab":
         expected = ["CamCardSimulatedCameraTests/" + name for name in (
             "testAllowRetakeAndRealVision", "testDenyThenSystemPhotoPickerCancel",
