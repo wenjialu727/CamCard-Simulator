@@ -458,7 +458,7 @@ case "$MODE" in
         # Only a disposable, newly created device is used for this system privacy change.
         [ "$photos" = 1 ] && [ -n "$UDID" ] || exit 7
         xcrun simctl install "$UDID" "$BUILD_DIR/DerivedData/Build/Products/Debug-iphonesimulator/$PRODUCT_NAME.app"
-        xcrun simctl privacy "$UDID" deny photos "$BUNDLE_ID"
+        xcrun simctl privacy "$UDID" revoke photos "$BUNDLE_ID"
         for method in testDeniedFullLibraryStillAllowsExplicitSelection testInterruptionRejectsDelayedFrame testFrameToPersistentCardAndRemoval; do
             if [ -n "${CHECK_METHOD:-}" ] && [ "$CHECK_METHOD" != "$method" ]; then continue; fi
             matched=1
